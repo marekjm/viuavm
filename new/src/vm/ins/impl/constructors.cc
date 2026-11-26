@@ -116,6 +116,7 @@ auto execute(
             break;
         case VOID:
         case UNDEFINED:
+        case CONTINUATION:
             throw abort_execution{ stack, "invalid cast" };
     }
 }

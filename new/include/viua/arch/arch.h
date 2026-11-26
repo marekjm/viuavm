@@ -184,6 +184,7 @@ enum class FUNDAMENTAL_TYPES : uint8_t
     ATOM,
     PID,
     UNDEFINED,
+    CONTINUATION,
 };
 }  // namespace viua::arch
 
