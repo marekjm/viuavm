@@ -23,7 +23,6 @@
 #include <stdint.h>
 
 #include <functional>
-#include <string>
 
 #include <viua/arch/arch.h>
 #include <viua/arch/ops.h>

@@ -20,7 +20,6 @@
 #include <assert.h>
 
 #include <iostream>
-#include <regex>
 #include <set>
 #include <string_view>
 #include <vector>

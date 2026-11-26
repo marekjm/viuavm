@@ -20,8 +20,6 @@
 #ifndef VIUA_VM_INS_H
 #define VIUA_VM_INS_H
 
-#include <vector>
-
 #include <viua/arch/ins.h>
 #include <viua/vm/core.h>
 
