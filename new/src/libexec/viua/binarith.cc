@@ -117,14 +117,16 @@ auto main() -> int
                          static_cast<int8_t>(l),
                          static_cast<int8_t>(r),
                          to_string_or_overflow(v),
-                         static_cast<int8_t>(v.value_or(0)));
+                         static_cast<int8_t>(v.value_or(
+                             decltype(v)::value_type::zero(l.size()))));
 
             v = l - r;
             std::println("  {:4d} - {:4d} = {:>12} ({})",
                          static_cast<int8_t>(l),
                          static_cast<int8_t>(r),
                          to_string_or_overflow(v),
-                         static_cast<int8_t>(v.value_or(0)));
+                         static_cast<int8_t>(v.value_or(
+                             decltype(v)::value_type::zero(l.size()))));
         }
     }
 
