@@ -1,0 +1,105 @@
+# INSTRUCTION LIST SYNTAX:
+#
+# Declare a new instruction:
+#
+#   instruction <opcode> <format>
+#
+# Declare a new instruction that affects the instruction pointer:
+#
+#   instruction <opcode> <format> = flow
+#
+# Declare a new instruction that is an unsigned variant of an existing
+# instruction:
+#
+#   instruction <opcode> <format> = <opcode> | unsigned
+#
+# The generic syntax is:
+#
+#   instruction <opcode> <format> = (<base> "|")? (<tag> ("," <tag>)*)?
+#
+# The <base> variable may refer to any opcode already declared in <format> of
+# the <opcode> being declared.
+#
+# Valid values of <tag> are:
+#
+#   - unsigned
+#   - flow
+#
+
+instruction noop n
+instruction halt n
+instruction ebreak n
+instruction ecall n
+
+instruction add t
+instruction sub t
+instruction mul t
+instruction div t
+instruction mod t
+instruction bitshl t
+instruction bitshr t
+instruction bitashr t
+instruction bitrol t
+instruction bitror t
+instruction bitand t
+instruction bitor t
+instruction bitxor t
+instruction eq t
+instruction lt t
+instruction gt t
+instruction and t
+instruction or t
+instruction io_submit t
+instruction io_wait t
+instruction io_shutdown t
+instruction io_ctl t
+instruction moveif t
+
+instruction call d = flow
+instruction bitnot d
+instruction not d
+instruction copy d
+instruction move d
+instruction swap d
+instruction if d = flow
+instruction io_peek d
+instruction actor d
+instruction gts d
+instruction gtl d
+instruction earithmeticwidth d
+instruction bitrev d
+instruction bitarev d
+instruction sqrt d
+
+instruction frame s
+instruction return s = flow
+instruction atom s
+instruction double s
+instruction self s
+
+instruction lui i
+instruction luiu i = lui | unsigned
+instruction float i
+instruction cast i
+instruction arodp i
+instruction atxtp i
+
+instruction addi u
+instruction addiu u = addi | unsigned
+instruction subi u
+instruction subiu u = subi | unsigned
+instruction muli u
+instruction muliu u = muli | unsigned
+instruction divi u
+instruction diviu u = divi | unsigned
+
+# Store Memory
+instruction sm m
+# Load Memory
+instruction lm m
+# Allocate Memory Automatic
+instruction ama m
+# Allocate Memory Dynamic
+instruction amd m
+# PoinTeR
+instruction ptr m

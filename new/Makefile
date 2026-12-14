@@ -79,6 +79,7 @@ endif
 CXXFLAGS_INCLUDE=\
 				 $(PLATFORM_INCLUDE_FLAGS) \
 				 -I$(headerdir) \
+				 -I$(sourcedir)/../spec/generated \
 				 -isystem ./3rd-party
 
 
@@ -338,6 +339,22 @@ $(BUILD_MANDIR)/%: docs/man/%.scdoc docs/man/common/*.scdoc docs/man/viua.m4
 	@mkdir -p $(shell dirname $@)
 	m4 -I docs/man -D "PUT_VIUAVM_VERSION_HERE=$(VIUA_TAG_VERSION)" $< |\
 		scdoc > $@
+
+
+################################################################################
+# Generate files based on the machine-readable specification
+#
+# This target is very, very special.
+# Based on the specification file(s), it emits bits and pieces of code that are
+# then used in all the files written manually ie, the implementation code and
+# documentation.
+# The specification is the Single Source of Truth about what the virtual machine
+# should implement to fulfill the promises of the ISA.
+.PHONY: respec
+respec:
+	python3 ./spec/generator-txt \
+		$(sourcedir)/../spec/ops.txt \
+		$(sourcedir)/../spec/generated
 
 
 ################################################################################

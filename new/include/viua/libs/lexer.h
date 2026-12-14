@@ -141,87 +141,10 @@ struct Lexeme {
  * files. Neat!
  */
 inline auto const OPCODE_NAMES = std::set<std::string_view>{
-    "noop",
-    "halt",
-    "ebreak",
-    "ecall",
-    "return",
-
-    "add",
-    "sub",
-    "mul",
-    "div",
-    "mod",
-    "sqrt",
-
-    "bitshl",
-    "bitshr",
-    "bitashr",
-    "bitrol",
-    "bitror",
-    "bitand",
-    "bitor",
-    "bitxor",
-    "bitnot",
-    "bitrev",
-    "bitarev",
-
-    "eq",
-    "lt",
-    "gt",
-
-    "and",
-    "or",
-    "not",
-
-    "call",
-
-    "atom",
-
-    "lui",
-    "luiu",
-    "float",
-    "double",
-
-    "addi",
-    "subi",
-    "muli",
-    "divi",
-
-    "frame",
-    "tailcall",
-
-    "copy",
-    "move",
-    "swap",
-
-    "if",
-    "moveif",
-
-    "io_submit",
-    "io_wait",
-    "io_shutdown",
-    "io_ctl",
-    "io_peek",
-
-    "actor",
-    "self",
-
-    "gts",
-    "gtl",
-
-    "cast",
-
-    "arodp",
-    "atxtp",
-
-    "sm",
-    "lm",
-    "ama",
-    "amd",
-    "ptr",
-
-    "earithmeticwidth",
+    /*
+     * Real instructions included from spec.
+     */
+#include "opcode_names_str_commas"
 
     /*
      * Pseudoinstructions listed below.

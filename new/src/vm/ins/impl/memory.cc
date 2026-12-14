@@ -151,10 +151,10 @@ auto execute(
 }
 
 /*
- * AA - Allocate Automatic
+ * AMA - Allocate Memory Automatic
  */
 auto execute(
-    AA const op,
+    AMA const op,
     Stack& stack,
     ip_type const) -> void
 {
@@ -189,10 +189,10 @@ auto execute(
 }
 
 /*
- * AD - Allocate Dynamic
+ * AD - Allocate Memory Dynamic
  */
 auto execute(
-    AD const,
+    AMD const,
     Stack&,
     ip_type const) -> void
 {}

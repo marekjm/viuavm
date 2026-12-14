@@ -603,18 +603,18 @@ struct LM : Instruction {
         : instruction{ i }
     {}
 };
-struct AA : Instruction {
+struct AMA : Instruction {
     viua::arch::ops::M instruction;
 
-    AA(
+    AMA(
         viua::arch::ops::M i)
         : instruction{ i }
     {}
 };
-struct AD : Instruction {
+struct AMD : Instruction {
     viua::arch::ops::M instruction;
 
-    AD(
+    AMD(
         viua::arch::ops::M i)
         : instruction{ i }
     {}

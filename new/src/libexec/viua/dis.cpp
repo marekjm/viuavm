@@ -29,8 +29,6 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
-#include <ranges>
-#include <regex>
 
 #include <viua/arch/ops.h>
 #include <viua/libexec/common.hh>
@@ -675,7 +673,7 @@ auto demangle_memory(
 
     using enum viua::arch::ops::OPCODE;
     for (auto i = size_t{ 0 }; i < text.size(); ++i) {
-        auto const memory_op = (m(i, SM) or m(i, LM) or m(i, AA) or m(i, AD));
+        auto const memory_op = (m(i, SM) or m(i, LM) or m(i, AMA) or m(i, AMD));
         if (memory_op) {
             using viua::arch::ops::M;
             auto const raw_op = ins_at(i);
@@ -689,8 +687,8 @@ auto demangle_memory(
                 case LM:
                     name += "l";
                     break;
-                case AA:
-                case AD:
+                case AMA:
+                case AMD:
                     name += "am";
                     break;
                 default:
@@ -727,10 +725,10 @@ auto demangle_memory(
                     break;
             }
             switch (static_cast<viua::arch::ops::OPCODE>(op.opcode)) {
-                case AA:
+                case AMA:
                     name += "a";
                     break;
-                case AD:
+                case AMD:
                     name += "d";
                     break;
                 default:

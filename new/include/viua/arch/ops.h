@@ -342,7 +342,7 @@ constexpr auto ARITHMETIC_STYLE_TRAP     = opcode_type{ 0b011 << FLAGS_SHIFT };
  *
  * might be written as:
  *
- *      addiu c, void, 42
+ *      addi c, uzero, 42
  *      sub a, b, c
  *
  * The same transformation is also valid for multiplication and division.
@@ -352,81 +352,7 @@ constexpr auto UNSIGNED = opcode_type{ 0x02'00 };
 
 enum class OPCODE : opcode_type
 {
-    NOOP   = (FORMAT_N | 0x00'00),
-    HALT   = (FORMAT_N | 0x00'01),
-    EBREAK = (FORMAT_N | 0x00'02),
-    ECALL  = (FORMAT_N | 0x00'03),
-
-    ADD         = (FORMAT_T | 0x00'01),
-    SUB         = (FORMAT_T | 0x00'02),
-    MUL         = (FORMAT_T | 0x00'03),
-    DIV         = (FORMAT_T | 0x00'04),
-    MOD         = (FORMAT_T | 0x00'05),
-    BITSHL      = (FORMAT_T | 0x00'06),
-    BITSHR      = (FORMAT_T | 0x00'07),
-    BITASHR     = (FORMAT_T | 0x00'08),
-    BITROL      = (FORMAT_T | 0x00'09),
-    BITROR      = (FORMAT_T | 0x00'0a),
-    BITAND      = (FORMAT_T | 0x00'0b),
-    BITOR       = (FORMAT_T | 0x00'0c),
-    BITXOR      = (FORMAT_T | 0x00'0d),
-    EQ          = (FORMAT_T | 0x00'0e),
-    LT          = (FORMAT_T | 0x00'0f),
-    GT          = (FORMAT_T | 0x00'10),
-    AND         = (FORMAT_T | 0x00'11),
-    OR          = (FORMAT_T | 0x00'12),
-    IO_SUBMIT   = (FORMAT_T | 0x00'13),
-    IO_WAIT     = (FORMAT_T | 0x00'14),
-    IO_SHUTDOWN = (FORMAT_T | 0x00'15),
-    IO_CTL      = (FORMAT_T | 0x00'16),
-    MOVEIF      = (FORMAT_T | 0x00'17),
-
-    CALL             = (FORMAT_D | 0x00'01),
-    BITNOT           = (FORMAT_D | 0x00'02),
-    NOT              = (FORMAT_D | 0x00'03),
-    COPY             = (FORMAT_D | 0x00'04),
-    MOVE             = (FORMAT_D | 0x00'05),
-    SWAP             = (FORMAT_D | 0x00'06),
-    IF               = (FORMAT_D | 0x00'07),
-    IO_PEEK          = (FORMAT_D | 0x00'08),
-    ACTOR            = (FORMAT_D | 0x00'09),
-    GTS              = (FORMAT_D | 0x00'0a),
-    GTL              = (FORMAT_D | 0x00'0b),
-    EARITHMETICWIDTH = (FORMAT_D | 0x00'0c),
-    BITREV           = (FORMAT_D | 0x00'0d),
-    BITAREV          = (FORMAT_D | 0x00'0e),
-    SQRT             = (FORMAT_D | 0x00'0f),
-
-    FRAME  = (FORMAT_S | 0x00'01),
-    RETURN = (FORMAT_S | 0x00'02),
-    ATOM   = (FORMAT_S | 0x00'03),
-    DOUBLE = (FORMAT_S | 0x00'04),
-    SELF   = (FORMAT_S | 0x00'05),
-
-    LUI   = (FORMAT_I | 0x00'01),
-    LUIU  = (FORMAT_I | LUI | OPCODE_FLAGS::UNSIGNED),
-    FLOAT = (FORMAT_I | 0x00'02),
-    CAST  = (FORMAT_I | 0x00'03),
-    ARODP = (FORMAT_I | 0x00'04),
-    ATXTP = (FORMAT_I | 0x00'05),
-
-    ADDI  = (FORMAT_U | 0x00'01),
-    ADDIU = (FORMAT_U | ADDI | OPCODE_FLAGS::UNSIGNED),
-    SUBI  = (FORMAT_U | 0x00'02),
-    SUBIU = (FORMAT_U | SUBI | OPCODE_FLAGS::UNSIGNED),
-    MULI  = (FORMAT_U | 0x00'03),
-    MULIU = (FORMAT_U | MULI | OPCODE_FLAGS::UNSIGNED),
-    DIVI  = (FORMAT_U | 0x00'04),
-    DIVIU = (FORMAT_U | DIVI | OPCODE_FLAGS::UNSIGNED),
-
-    SM = (FORMAT_M | 0x00'01), /* Store Memory */
-    // SMI =
-    LM = (FORMAT_M | 0x00'02), /* Load Memory */
-    // LMI
-    // MM  = (FORMAT_M | 0x00'03), /* Move Memory */
-    AA  = (FORMAT_M | 0x00'04), /* Allocate Automatic */
-    AD  = (FORMAT_M | 0x00'05), /* Allocate Dynamic */
-    PTR = (FORMAT_M | 0x00'07), /* PoinTeR */
+#include "opcode_enum_body"
 };
 auto to_string(opcode_type const) -> std::string;
 auto parse_opcode(std::string_view) -> opcode_type;
@@ -438,93 +364,7 @@ auto is_format(FORMAT const, OPCODE const) -> bool;
  * statements on opcodes of one format.
  */
 #define Make_entry(OP) OP = static_cast<opcode_type>(OPCODE::OP)
-enum class OPCODE_T : opcode_type
-{
-    Make_entry(ADD),
-    Make_entry(SUB),
-    Make_entry(MUL),
-    Make_entry(DIV),
-    Make_entry(MOD),
-    Make_entry(BITSHL),
-    Make_entry(BITSHR),
-    Make_entry(BITASHR),
-    Make_entry(BITROL),
-    Make_entry(BITROR),
-    Make_entry(BITAND),
-    Make_entry(BITOR),
-    Make_entry(BITXOR),
-    Make_entry(EQ),
-    Make_entry(LT),
-    Make_entry(GT),
-    Make_entry(AND),
-    Make_entry(OR),
-    Make_entry(IO_SUBMIT),
-    Make_entry(IO_WAIT),
-    Make_entry(IO_SHUTDOWN),
-    Make_entry(IO_CTL),
-    Make_entry(MOVEIF),
-};
-enum class OPCODE_D : opcode_type
-{
-    Make_entry(CALL),
-    Make_entry(BITNOT),
-    Make_entry(NOT),
-    Make_entry(COPY),
-    Make_entry(MOVE),
-    Make_entry(SWAP),
-    Make_entry(IF),
-    Make_entry(IO_PEEK),
-    Make_entry(ACTOR),
-    Make_entry(GTS),
-    Make_entry(GTL),
-    Make_entry(EARITHMETICWIDTH),
-    Make_entry(BITREV),
-    Make_entry(BITAREV),
-    Make_entry(SQRT),
-};
-enum class OPCODE_S : opcode_type
-{
-    Make_entry(FRAME),
-    Make_entry(RETURN),
-    Make_entry(ATOM),
-    Make_entry(DOUBLE),
-    Make_entry(SELF),
-};
-enum class OPCODE_I : opcode_type
-{
-    Make_entry(LUI),
-    Make_entry(LUIU),
-    Make_entry(FLOAT),
-    Make_entry(CAST),
-    Make_entry(ARODP),
-    Make_entry(ATXTP),
-};
-enum class OPCODE_U : opcode_type
-{
-    Make_entry(ADDI),
-    Make_entry(ADDIU),
-    Make_entry(SUBI),
-    Make_entry(SUBIU),
-    Make_entry(MULI),
-    Make_entry(MULIU),
-    Make_entry(DIVI),
-    Make_entry(DIVIU),
-};
-enum class OPCODE_N : opcode_type
-{
-    Make_entry(NOOP),
-    Make_entry(HALT),
-    Make_entry(EBREAK),
-    Make_entry(ECALL),
-};
-enum class OPCODE_M : opcode_type
-{
-    Make_entry(SM),
-    Make_entry(LM),
-    Make_entry(AA),
-    Make_entry(AD),
-    Make_entry(PTR),
-};
+#include "per_format_enums"
 #undef Make_entry
 }  // namespace viua::arch::ops
 

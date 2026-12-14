@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+
+
+import enum
+import io
+import pathlib
+import sys
+
+
+INSTRUCTION_FORMATS = {
+    'n': 0b000,
+    't': 0b001,
+    'd': 0b010,
+    's': 0b011,
+    'i': 0b100,
+    'u': 0b101,
+    'm': 0b101,
+}
+
+SPECIAL_CASED_IMPLS = {
+    "noop",
+    "halt",
+}
+
+
+class Error(enum.IntEnum):
+    ERROR = 0
+    DUPLICATE_NAME = 1
+    REDECLARED_IN_DIFF_FORMAT = 2
+    UNKNOWN_FORMAT = 3
+    EMPTY_EXPLICT_VALUE = 4
+    UNKNOWN_TAG = 5
+    MISSING_SPECIAL_CASE_IMPL = 6
+
+def exit_with_error(e : Error) -> None:
+    sys.exit(1 + int(e))
+
+
+def load_ops(source_file : pathlib.Path):
+    ops = { k : {} for k in INSTRUCTION_FORMATS.keys() }
+    all_op_names = {}
+
+    for line_number, raw_line in enumerate(source_file.read_text().split("\n")):
+        if not (line := raw_line.strip()):
+            continue
+
+        if line.startswith("#"):
+            continue
+
+        if line.startswith("instruction "):
+            declaration, maybe_explicit_value = (
+                tuple(line.split("=", 1))
+                if "=" in line else
+                (line, None,)
+            )
+
+            _, op_name, op_format = declaration.split()
+
+            if op_format not in INSTRUCTION_FORMATS:
+                sys.stderr.write(
+                    f"{source_file}:{line_number+1}: error: unknown format: {op_format}\n")
+                exit_with_error(Error.UNKNOWN_FORMAT)
+
+            if op_name in ops[op_format].keys():
+                sys.stderr.write(
+                    f"{source_file}:{line_number+1}: error: duplicate opcode name: {op_name}\n")
+                exit_with_error(Error.DUPLICATE_NAME)
+
+            if op_name in all_op_names:
+                sys.stderr.write(
+                    f"{source_file}:{line_number+1}: error: opcode name redeclared in different format: {op_name}\n")
+                exit_with_error(Error.REDECLARED_IN_DIFF_FORMAT)
+
+            op_explicit = {}
+            if maybe_explicit_value is not None:
+                raw_explicit = maybe_explicit_value.strip()
+                if not raw_explicit:
+                    sys.stderr.write(
+                        f"{source_file}:{line_number+1}: error: empty explicit value\n")
+                    exit_with_error(Error.EMPTY_EXPLICT_VALUE)
+
+                explicit_value = None
+                explicit_tags = raw_explicit
+
+                if "|" in raw_explicit:
+                    explicit_value, explicit_tags = raw_explicit.split("|", 1)
+
+                    explicit_value = explicit_value.strip()
+                    explicit_tags = explicit_tags.strip()
+
+                try:
+                    if explicit_value is not None:
+                        explicit_value = int(explicit_value)
+                except ValueError:
+                    if not explicit_value:
+                        sys.stderr.write(
+                            f"{source_file}:{line_number+1}: error: empty explicit value\n")
+                        exit_with_error(Error.EMPTY_EXPLICT_VALUE)
+                    if explicit_value not in ops[op_format]:
+                        print(ops[op_format])
+                        sys.stderr.write(
+                            f"{source_file}:{line_number+1}: error: explicit value contains a reference to {op_format}-format opcode that does not exist: {explicit_value}\n")
+                        if explicit_value in all_op_names:
+                            exp_format = all_op_names[explicit_value]["format"]
+                            sys.stderr.write(
+                                f"{source_file}:{line_number+1}: note: {repr(explicit_value)} refers to an {exp_format}-format opcode\n")
+                        exit_with_error(Error.EMPTY_EXPLICT_VALUE)
+
+                explicit_tags = set(filter(
+                    lambda s: (s != ""),
+                    map(str.strip, explicit_tags.split(","))))
+                for tag in explicit_tags:
+                    match tag:
+                        case "unsigned" | "flow":
+                            pass
+                        case _:
+                            sys.stderr.write(
+                                f"{source_file}:{line_number+1}: error: unknown tag: {tag}\n")
+                            exit_with_error(Error.UNKNOWN_TAG)
+
+                if explicit_value:
+                    op_explicit["value"] = explicit_value
+                if explicit_tags:
+                    op_explicit["tags"] = explicit_tags
+
+            ops[op_format][op_name] = op_explicit
+            all_op_names[op_name] = {
+                'format': op_format,
+            }
+        else:
+            sys.stderr.write(
+                f"{source_file}:{line_number+1}: error: bad line\n")
+            exit_with_error(Error.ERROR)
+
+    return ops
+
+
+def make_opcode_enum_body(ops) -> str:
+    buf = io.StringIO()
+    for fmt in INSTRUCTION_FORMATS.keys():
+        counter = 0 if fmt == 'n' else 1
+        for op_name, op_explicit in ops[fmt].items():
+            value = None
+            match op_explicit.get("value"):
+                case None:
+                    value = f"{counter:04x}"
+                    value = f"0x{value[:2]}'{value[2:]}"
+                    counter += 1
+                case label:
+                    value = label.upper()
+
+            flags = "0"
+            if "unsigned" in op_explicit.get("tags", set()):
+                flags = "OPCODE_FLAGS::UNSIGNED"
+
+            buf.write("{} = (FORMAT_{} | {} | {}),\n".format(
+                op_name.upper(),
+                fmt.upper(),
+                value,
+                flags,
+            ))
+
+    buf.seek(0)
+    return buf.read()
+
+
+def make_per_format_enums(ops) -> str:
+    buf = io.StringIO()
+
+    for fmt in INSTRUCTION_FORMATS.keys():
+        buf.write(f"enum class OPCODE_{fmt.upper()} : opcode_type {{\n")
+        for op_name in ops[fmt].keys():
+            buf.write(f"    Make_entry({op_name.upper()}),\n")
+        buf.write("};\n")
+
+    buf.seek(0)
+    return buf.read()
+
+
+def make_instruction_impl_declarations(ops) -> str:
+    buf = io.StringIO()
+
+    for fmt in INSTRUCTION_FORMATS.keys():
+        for op_name, op_explicit in ops[fmt].items():
+            if op_name in SPECIAL_CASED_IMPLS:
+                continue
+
+            is_flow = "flow" in op_explicit.get("tags", set())
+            work_or_flow = "Flow" if is_flow else "Work"
+            buf.write(f"{work_or_flow}_instruction({op_name.upper()});\n")
+        buf.write("\n")
+
+    buf.seek(0)
+    return buf.read()
+
+
+def make_opcode_to_str_cases(ops) -> str:
+    buf = io.StringIO()
+
+    for fmt in INSTRUCTION_FORMATS.keys():
+        for op_name in ops[fmt].keys():
+            buf.write(f"case OPCODE::{op_name.upper()}: return \"{op_name}\";\n")
+
+    buf.seek(0)
+    return buf.read()
+
+
+def make_str_to_opcode_ifs(ops) -> str:
+    buf = io.StringIO()
+
+    maybe_else = ""
+    for fmt in INSTRUCTION_FORMATS.keys():
+        for op_name in ops[fmt].keys():
+            buf.write(f"""{maybe_else}if (sv == "{op_name}") {{
+                return static_cast<opcode_type>(OPCODE::{op_name.upper()});
+            }}\n""")
+            maybe_else = "else "
+
+    buf.seek(0)
+    return buf.read()
+
+
+def make_opcode_names_str_commas(ops) -> str:
+    buf = io.StringIO()
+
+    for fmt in INSTRUCTION_FORMATS.keys():
+        for op_name in ops[fmt].keys():
+            buf.write(f"\"{op_name}\",\n")
+
+    buf.seek(0)
+    return buf.read()
+
+
+def make_opcode_dispatch(ops) -> str:
+    buf = io.StringIO()
+
+    for fmt in INSTRUCTION_FORMATS.keys():
+        fu = fmt.upper()
+        buf.write(f"case {fu}: {{\n  Intro({fu}) {{\n")
+
+        for op_name, op_explicit in ops[fmt].items():
+            if op_name not in SPECIAL_CASED_IMPLS:
+                is_flow = "flow" in op_explicit.get("tags", set())
+                work_or_flow = "Flow" if is_flow else "Work"
+                buf.write(f"    {work_or_flow}({fu}, {op_name.upper()});\n")
+            else:
+                buf.write(f"    case OPCODE_{fu}::{op_name.upper()}: {{\n")
+                match op_name:
+                    case "noop":
+                        buf.write("      break;\n")
+                    case "halt":
+                        buf.write("      return nullptr;\n")
+                    case _:
+                        sys.stderr.write(
+                            f"\n{sys.argv[0]}: internal error: missing special-case implementation for: {op_name}\n")
+                        exit_with_error(Error.MISSING_SPECIAL_CASE_IMPL)
+                buf.write(f"    }}\n")
+
+        buf.write(f"  }}\n  break;\n}}\n")
+
+
+    buf.seek(0)
+    return buf.read()
+
+
+def main(args):
+    ops_path = pathlib.Path(args[0])
+    dst_path = pathlib.Path(args[1])
+
+    loaded_ops = load_ops(ops_path)
+
+    dst_path.mkdir(exist_ok=True)
+
+    def notify_and_write(what, how):
+        print(f"generating {what}...", end="", flush=True)
+        (dst_path / what).write_text(how(loaded_ops))
+        print(" done")
+
+    notify_and_write("opcode_enum_body", make_opcode_enum_body)
+    notify_and_write("per_format_enums", make_per_format_enums)
+    notify_and_write("instruction_impl_declarations",
+                     make_instruction_impl_declarations)
+    notify_and_write("opcode_to_str_cases",
+                     make_opcode_to_str_cases)
+    notify_and_write("str_to_opcode_ifs",
+                     make_str_to_opcode_ifs)
+    notify_and_write("opcode_names_str_commas",
+                     make_opcode_names_str_commas)
+    notify_and_write("opcode_dispatch",
+                     make_opcode_dispatch)
+
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

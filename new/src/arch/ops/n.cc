@@ -1,5 +1,5 @@
 /*
- *  Copyright (C) 2021-2025 Marek Marecki
+ *  Copyright (C) 2021-2026 Marek Marecki
  *
  *  This file is part of Viua VM.
  *
@@ -19,11 +19,6 @@
 
 #include <endian.h>
 #include <stdint.h>
-#include <string.h>
-
-#include <stdexcept>
-#include <string>
-#include <string_view>
 
 #include <viua/arch/arch.h>
 #include <viua/arch/ops.h>
@@ -45,5 +40,9 @@ auto N::encode() const -> instruction_type
 {
     return viua::compose_bits_into<instruction_type>(
         opcode, viua::compose_filler{ 48 });
+}
+auto N::to_string() const -> std::string
+{
+    return viua::arch::ops::to_string(opcode & viua::arch::ops::OPCODE_OPC_MASK);
 }
 }  // namespace viua::arch::ops

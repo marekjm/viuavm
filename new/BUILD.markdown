@@ -3,7 +3,12 @@
 The compilation process is automated using GNU Make, and in its simplest form
 looks like this:
 
+    ]$ make respec
     ]$ make -j
+
+The `respec` target regenerates the bits and pieces of code that are derived
+automatically from the "specification (see the `spec/` directory in the
+repository's root) that are necessary to compile the rest of the code.
 
 --------------------------------------------------------------------------------
 
