@@ -49,16 +49,25 @@ using instruction_type = uint64_t;
 enum class REGISTER_SET : uint8_t
 {
     /*
-     * Void register used as an input register means that the instruction
-     * should use a default value for an operand. For example:
+     * A special register used as an input register has different meaning
+     * depending on which register exactly has been used.
      *
-     *      addi $1, void, 42
+     * For example, the void register means that the instruction should use a
+     * default value for an operand eg,
      *
-     * The instruction above makes the local register 1 contain signed
-     * integer value 42, because it adds 42 to 0 (defaulted from void).
+     *      if void, foo
      *
-     * Void register used as an output register means that the value
-     * that would be produced and put inside it should be dropped instead.
+     * unconditionally jumps to the label "foo".
+     *
+     * As another example,
+     *
+     *      addi $1, uzero, 42
+     *
+     * makes the local register 1 contain signed integer value 42, because it
+     * adds 42 to signed 0.
+     *
+     * The void register used as an output register means that the value that
+     * would be produced and put inside it should be dropped instead.
      */
     SPECIAL = 0b00,
 
