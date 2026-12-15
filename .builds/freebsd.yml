@@ -22,7 +22,7 @@ environment:
 tasks:
   - emit-from-specification: |
       cd viuavm/new
-      make respec
+      gmake respec
   - build-preset-debug: |
       cd viuavm/new
       gmake clean
