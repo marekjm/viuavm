@@ -352,7 +352,7 @@ $(BUILD_MANDIR)/%: docs/man/%.scdoc docs/man/common/*.scdoc docs/man/viua.m4
 # should implement to fulfill the promises of the ISA.
 .PHONY: respec
 respec:
-	python3 ./spec/generator-txt \
+	$(python3) ./spec/generator-txt \
 		$(sourcedir)/../spec/ops.txt \
 		$(sourcedir)/../spec/generated
 
