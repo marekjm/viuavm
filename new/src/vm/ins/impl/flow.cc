@@ -201,4 +201,13 @@ auto execute(
 
     mutable_proxy(stack, op.instruction.out) = std::move(*move_from.target);
 }
+
+auto execute(
+    CONTINUE const,
+    Stack&,
+    ip_type const ip) -> ip_type
+{
+    // FIXME implement this
+    return (ip + 1);
+}
 }  // namespace viua::vm::ins

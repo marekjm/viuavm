@@ -76,6 +76,7 @@ instruction return s = flow
 instruction atom s
 instruction double s
 instruction self s
+instruction continue s = flow
 
 instruction lui i
 instruction luiu i = lui | unsigned

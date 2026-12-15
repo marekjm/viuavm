@@ -627,6 +627,15 @@ struct PTR : Instruction {
         : instruction{ i }
     {}
 };
+
+struct CONTINUE : Instruction {
+    viua::arch::ops::S instruction;
+
+    CONTINUE(
+        viua::arch::ops::S i)
+        : instruction{ i }
+    {}
+};
 }  // namespace viua::arch::ins
 
 #endif
