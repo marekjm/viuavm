@@ -115,6 +115,9 @@ def format_freq(hz):
     if 1e3 <= hz < 1e6:
         unit = "k"
         hz = hz / 1e3
+    elif 1e6 <= hz < 1e9:
+        unit = "M"
+        hz = hz / 1e6
     return "{:7.2f} {}Hz".format(hz, unit)
 
 
