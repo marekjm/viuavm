@@ -18,6 +18,9 @@ environment:
   PROGRESS_INDICATORS: false  # do not pollute output in CI
   SHOW_PERFORMANCE_DETAILS: true  # produce detailed report in CI
 tasks:
+  - emit-from-specification: |
+      cd viuavm/new
+      make respec
   - b2sum: |
       cd BLAKE2/b2sum
       gmake NO_OPENMP=1

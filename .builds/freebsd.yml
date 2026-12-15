@@ -20,6 +20,9 @@ environment:
   PROGRESS_INDICATORS: false  # do not pollute output in CI
   SHOW_PERFORMANCE_DETAILS: true  # produce detailed report in CI
 tasks:
+  - emit-from-specification: |
+      cd viuavm/new
+      make respec
   - build-preset-debug: |
       cd viuavm/new
       gmake clean
