@@ -1,3 +1,6 @@
+# vim:ft=sh:
+# This is only to get highlighting of comments.
+
 # INSTRUCTION LIST SYNTAX:
 #
 # Declare a new instruction:
