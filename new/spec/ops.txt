@@ -104,3 +104,18 @@ instruction ama m
 instruction amd m
 # PoinTeR
 instruction ptr m
+
+
+# -------------------------------
+# EXCEPTIONS AND MONITORED FRAMES
+# -------------------------------
+
+# Load EXception Id
+#   lexi $out, $prefix, $suffix|void
+#   lexi $out, void, $suffix
+instruction lexi t
+
+# Monitor EXception Id
+#   mexi $ex-id, $handler-address, void
+#   mexi $ex-id, void, void     ; masks a handler set in an outer frame
+instruction mexi t

@@ -90,6 +90,11 @@ auto dump_globals(
         } else if (auto const v = each.get<register_type::pid_type>(); v) {
             TRACE_STREAM << "pid " << viua::runtime::PID{ *v }.to_string()
                          << '\n';
+        } else if (auto const v = each.get<register_type::exid_type>(); v) {
+            TRACE_STREAM
+                << "exid "
+                << viua::runtime::PID{ v.value().id }.to_string()
+                << '\n';
         }
     }
 }

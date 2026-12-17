@@ -210,4 +210,53 @@ auto execute(
     // FIXME implement this
     return (ip + 1);
 }
+
+auto execute(
+    LEXI const op,
+    Stack& stack,
+    ip_type const) -> void
+{
+    constexpr auto legal_user_exid_bits = uint64_t{0x0000'ffff'ffff'ffff};
+    auto exid = register_type::exid_type{};
+
+    constexpr auto EXID_ORIGIN_USER = uint8_t{0b1000'0000};
+    constexpr auto EXID_WILDCARD = uint8_t{0b0100'0000};
+
+    auto flags = uint8_t{EXID_ORIGIN_USER};
+
+    auto const prefix = immutable_proxy(stack, op.instruction.lhs);
+    if (not prefix.holds<uint64_t>()) {
+        throw abort_execution{ stack, "invalid prefix type for exception ID" };
+    }
+    auto const prefix_value = htobe64(prefix.cast_to<uint64_t>().value());
+    if (prefix_value & htobe64(~legal_user_exid_bits)) {
+        throw abort_execution{ stack, "illegal prefix for exception ID" };
+    }
+    memcpy(exid.id.s6_addr + 0, &prefix_value, sizeof(prefix_value));
+
+    auto const suffix = immutable_proxy(stack, op.instruction.rhs);
+    if (suffix.is_void()) {
+        flags = flags | EXID_WILDCARD;
+    } else {
+        if (not suffix.holds<uint64_t>()) {
+            throw abort_execution{ stack, "invalid suffix type for exception ID" };
+        }
+        auto const suffix_value = htobe64(suffix.cast_to<uint64_t>().value());
+        if (suffix_value & htobe64(~legal_user_exid_bits)) {
+            throw abort_execution{ stack, "illegal suffix for exception ID" };
+        }
+        memcpy(exid.id.s6_addr + 8, &suffix_value, sizeof(suffix_value));
+    }
+
+    exid.id.s6_addr[0] = flags;
+
+    mutable_proxy(stack, op.instruction.out) = exid;
+}
+
+auto execute(
+    MEXI const,
+    Stack&,
+    ip_type const) -> void
+{
+}
 }  // namespace viua::vm::ins

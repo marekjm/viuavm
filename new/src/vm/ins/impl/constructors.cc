@@ -114,6 +114,9 @@ auto execute(
         case PID:
             slot.convert_undefined_to<Register::pid_type>();
             break;
+        case EXCEPTION_ID:
+            slot.convert_undefined_to<Register::exid_type>();
+            break;
         case VOID:
         case UNDEFINED:
         case CONTINUATION:

@@ -185,6 +185,7 @@ enum class FUNDAMENTAL_TYPES : uint8_t
     PID,
     UNDEFINED,
     CONTINUATION,
+    EXCEPTION_ID,
 };
 }  // namespace viua::arch
 
