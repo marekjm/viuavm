@@ -1,5 +1,5 @@
 /*
- *  Copyright (C) 2021-2022 Marek Marecki
+ *  Copyright (C) 2021-2026 Marek Marecki
  *
  *  This file is part of Viua VM.
  *
@@ -633,6 +633,23 @@ struct CONTINUE : Instruction {
 
     CONTINUE(
         viua::arch::ops::S i)
+        : instruction{ i }
+    {}
+};
+
+struct LEXI : Instruction {
+    viua::arch::ops::T instruction;
+
+    LEXI(
+        viua::arch::ops::T i)
+        : instruction{ i }
+    {}
+};
+struct MEXI : Instruction {
+    viua::arch::ops::T instruction;
+
+    MEXI(
+        viua::arch::ops::T i)
         : instruction{ i }
     {}
 };
