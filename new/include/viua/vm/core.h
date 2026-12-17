@@ -113,6 +113,9 @@ struct Register {
     };
     using pid_type       = in6_addr;
     using undefined_type = std::array<uint8_t, sizeof(pid_type)>;
+    struct exid_type {
+        in6_addr id;
+    };
 
     using value_type = std::variant<void_type,
                                     int_type,
@@ -122,7 +125,8 @@ struct Register {
                                     pointer_type,
                                     atom_type,
                                     pid_type,
-                                    undefined_type>;
+                                    undefined_type,
+                                    exid_type>;
     value_type value;
 
     std::optional<uint8_t> loaded_size;
@@ -183,6 +187,14 @@ struct Register {
             value = v;
         } else if constexpr (std::is_same_v<T, undefined_type>) {
             /* do nothing */
+        } else if constexpr (std::is_same_v<T, exid_type>) {
+            // FIXME disallow converting to exception IDs, because the prefix is
+            // rerolled by the linker for every executable, and thus not
+            // transferrable between different executables.
+            auto v = exid_type{};
+            memcpy(&v.id, raw.data(), sizeof(v));
+
+            value = v;
         } else {
             static_assert(
                 always_false_v<T>, "invalid type convert to from undefined");
