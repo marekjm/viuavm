@@ -320,8 +320,8 @@ struct Register {
 /*
  * Why not 0, since null pointers are not possible?
  * Because we identify pointers by a tuple of {addr, parent.addr}, and origin
- * pointers (ie, those allocated by AA or AD instruction) have their parent set
- * to 0.
+ * pointers (ie, those allocated by AMA or AMD instruction) have their parent
+ * set to 0.
  *
  * If creating pointers at address zero was legal, it would not be possible to
  * distinguish origin pointers from subobjects of an area allocated at address
