@@ -219,20 +219,24 @@ auto execute(
     constexpr auto legal_user_exid_bits = uint64_t{0x0000'ffff'ffff'ffff};
     auto exid = register_type::exid_type{};
 
+    constexpr auto EXID_ORIGIN_VM = uint8_t{0b0000'0000};
     constexpr auto EXID_ORIGIN_USER = uint8_t{0b1000'0000};
     constexpr auto EXID_WILDCARD = uint8_t{0b0100'0000};
 
-    auto flags = uint8_t{EXID_ORIGIN_USER};
-
     auto const prefix = immutable_proxy(stack, op.instruction.lhs);
-    if (not prefix.holds<uint64_t>()) {
+    if (not (prefix.is_void() or prefix.holds<uint64_t>())) {
         throw abort_execution{ stack, "invalid prefix type for exception ID" };
     }
-    auto const prefix_value = htobe64(prefix.cast_to<uint64_t>().value());
+    auto const prefix_value = htobe64(prefix.cast_to<uint64_t>().value_or(0));
+
     if (prefix_value & htobe64(~legal_user_exid_bits)) {
         throw abort_execution{ stack, "illegal prefix for exception ID" };
     }
     memcpy(exid.id.s6_addr + 0, &prefix_value, sizeof(prefix_value));
+
+    auto flags = prefix.is_void()
+        ? uint8_t{EXID_ORIGIN_VM}
+        : uint8_t{EXID_ORIGIN_USER};
 
     auto const suffix = immutable_proxy(stack, op.instruction.rhs);
     if (suffix.is_void()) {
