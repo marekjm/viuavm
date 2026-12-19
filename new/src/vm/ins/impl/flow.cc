@@ -102,6 +102,7 @@ auto execute(
         viua::arch::MAX_REGISTER_INDEX, fr_entry, fr_return);
     stack.frames.back().parameters = std::move(stack.args);
     stack.frames.back().result_to  = op.instruction.out;
+    stack.frames.back().monitors = std::move(stack.monitors);
 
     /*
      * Set the frame pointer to stack break. Usually, one of the first
@@ -258,9 +259,37 @@ auto execute(
 }
 
 auto execute(
-    MEXI const,
-    Stack&,
+    MEXI const op,
+    Stack& stack,
     ip_type const) -> void
 {
+
+    auto const exid = immutable_proxy(stack, op.instruction.out);
+    if (not exid.holds<Register::exid_type>()) {
+        throw abort_execution{ stack, "invalid exception ID operand to mexi instruction" };
+    }
+    auto const exid_value = exid.get<Register::exid_type>().value();
+
+    auto const monitor = immutable_proxy(stack, op.instruction.lhs);
+    if (monitor.is_void()) {
+        stack.monitors.erase(exid_value);
+    } else {
+        auto m_addr = size_t{};
+
+        if (auto const m = monitor.get<Register::pointer_type>(); m) {
+            m_addr = m->ptr;
+        } else {
+            throw abort_execution{ stack, "invalid monitor operand to mexi instruction" };
+        }
+
+        if (m_addr % sizeof(viua::arch::instruction_type)) {
+            throw abort_execution{ stack, "invalid address for monitor" };
+        }
+
+        auto const m_entry  = (stack.proc->module.ip_base
+                                + (m_addr / sizeof(viua::arch::instruction_type)));
+
+        stack.monitors[exid_value] = m_entry;
+    }
 }
 }  // namespace viua::vm::ins
