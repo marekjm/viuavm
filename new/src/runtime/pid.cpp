@@ -22,7 +22,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <algorithm>
 #include <array>
 #include <random>
 #include <stdexcept>

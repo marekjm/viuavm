@@ -27,16 +27,13 @@
 
 #include <chrono>
 #include <filesystem>
-#include <functional>
 #include <map>
 #include <print>
 #include <sstream>
 #include <string>
 #include <string_view>
 #include <thread>
-#include <type_traits>
 #include <utility>
-#include <variant>
 #include <vector>
 
 #include <viua/arch/arch.h>
