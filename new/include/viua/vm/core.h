@@ -115,6 +115,25 @@ struct Register {
     using undefined_type = std::array<uint8_t, sizeof(pid_type)>;
     struct exid_type {
         in6_addr id;
+
+        auto operator<=> (exid_type const& other) const -> std::strong_ordering
+        {
+            /*
+             * Exception IDs can't really have a less-than relation they are
+             * either equal or not, and that's it. The less-than relation is
+             * implemented only so that they may be used as keys in std::map<>.
+             */
+            auto const lhs =
+                reinterpret_cast<unsigned char const*>(id.s6_addr);
+            auto const rhs =
+                reinterpret_cast<unsigned char const*>(other.id.s6_addr);
+            for (auto i = size_t{ 0 }; i < sizeof(decltype(id)::s6_addr); ++i) {
+                if (auto cmp = (lhs[i] <=> rhs[i]); cmp != 0) {
+                    return cmp;
+                }
+            }
+            return std::strong_ordering::equal;
+        }
     };
 
     using value_type = std::variant<void_type,
@@ -358,6 +377,13 @@ struct Frame {
         uint64_t sbrk{ MEM_FIRST_STACK_BREAK };
     } saved;
 
+    /*
+     * Monitors are functions that are automatically called when an exception is
+     * thrown inside a frame eg, when an overflow happens.
+     * Every frame can have monitors attached (see the MEXI instruction).
+     */
+    std::map<Register::exid_type, addr_type> monitors;
+
     inline Frame(
         size_t const sz,
         addr_type const e,
@@ -425,7 +451,13 @@ struct Stack {
     Register exit_value;
 
     std::vector<Frame> frames;
+
+    /*
+     * These arguments and monitors are moved into the new frame by the CALL
+     * instruction.
+     */
     std::vector<Register> args;
+    decltype(Frame::monitors) monitors;
 
     explicit inline Stack(
           Process& p

@@ -127,6 +127,30 @@ auto execute(
             each.parameters, stack.proc->atoms, "p");
         viua::vm::backtrace::dump_registers(
             each.registers, stack.proc->atoms, "l");
+
+        {
+            auto const& elf  = stack.proc->module.elf;
+
+            for (auto const& [exid, monitor_addr] : each.monitors) {
+                auto entry_off =
+                    static_cast<size_t>(monitor_addr - stack.proc->module.ip_base)
+                    * sizeof(viua::arch::instruction_type);
+                auto const sym =
+                    std::find_if(elf.symtab.begin(),
+                         elf.symtab.end(),
+                         [entry_off](auto const& each) -> bool
+                         {
+                             return (each.st_value == entry_off)
+                                    and (ELF64_ST_TYPE(each.st_info) == STT_FUNC);
+                         });
+
+                TRACE_STREAM << std::format(
+                    "       monitor {} with {}\n",
+                    viua::runtime::PID{ exid.id }.to_string(),
+                    ((sym == elf.symtab.end()) ? "??" : elf.str_at(sym->st_name))
+                );
+            }
+        }
     }
     viua::vm::backtrace::dump_registers(stack.args, stack.proc->atoms, "a");
 
