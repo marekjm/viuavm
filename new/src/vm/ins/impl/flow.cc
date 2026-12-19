@@ -217,12 +217,8 @@ auto execute(
     Stack& stack,
     ip_type const) -> void
 {
-    constexpr auto legal_user_exid_bits = uint64_t{0x0000'ffff'ffff'ffff};
+    constexpr auto legal_user_exid_bits = EXID_ID_MASK;
     auto exid = register_type::exid_type{};
-
-    constexpr auto EXID_ORIGIN_VM = uint8_t{0b0000'0000};
-    constexpr auto EXID_ORIGIN_USER = uint8_t{0b1000'0000};
-    constexpr auto EXID_WILDCARD = uint8_t{0b0100'0000};
 
     auto const prefix = immutable_proxy(stack, op.instruction.lhs);
     if (not (prefix.is_void() or prefix.holds<uint64_t>())) {

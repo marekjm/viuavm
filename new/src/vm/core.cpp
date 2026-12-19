@@ -88,6 +88,48 @@ auto Register::as_memory() const -> undefined_type
     return raw;
 }
 
+auto Register::exid_type::match(exid_type const e) const -> bool
+{
+    auto const only_category = static_cast<bool>(id.s6_addr[0] & EXID_WILDCARD);
+
+    auto category = uint64_t{};
+    memcpy(&category, id.s6_addr, sizeof(category));
+    category = category & (EXID_ID_MASK | EXID_ID_NAMESPACE_BIT);
+
+    auto e_category = uint64_t{};
+    memcpy(&e_category, e.id.s6_addr, sizeof(e_category));
+    e_category = e_category & (EXID_ID_MASK | EXID_ID_NAMESPACE_BIT);
+
+    if (category != e_category) {
+        return false;
+    }
+    if (only_category) {
+        return true;
+    }
+
+    auto name = uint64_t{};
+    memcpy(&name, id.s6_addr + 8, sizeof(name));
+    name = name & EXID_ID_MASK;
+
+    auto e_name = uint64_t{};
+    memcpy(&e_name, e.id.s6_addr, sizeof(e_name));
+    e_name = e_name & EXID_ID_MASK;
+
+    return (name == e_name);
+}
+
+auto Frame::monitor_for(Register::exid_type const e) const
+    -> std::optional<addr_type>
+{
+    for (auto const& [ pattern, m ] : monitors) {
+        if (pattern.match(e)) {
+            return m;
+        }
+    }
+
+    return std::nullopt;
+}
+
 auto Process::memory_at(
     size_t const ptr) -> uint8_t*
 {
