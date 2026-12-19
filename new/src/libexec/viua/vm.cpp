@@ -1,5 +1,5 @@
 /*
- *  Copyright (C) 2021-2025 Marek Marecki
+ *  Copyright (C) 2021-2026 Marek Marecki
  *
  *  This file is part of Viua VM.
  *
@@ -120,7 +120,80 @@ auto run(
                 : std::nullopt;
         auto const perf_timer = std::chrono::steady_clock::now();
 
-        proc.stack->ip = viua::vm::ins::execute(*proc.stack, proc.stack->ip);
+        try {
+            proc.stack->ip = viua::vm::ins::execute(*proc.stack, proc.stack->ip);
+        } catch (viua::vm::salvage_execution const& e) {
+            /*
+             * Walk the stack and try to find a monitor for this exception.
+             * Stop the walk at the first monitor you find, then run it on an
+             * alternative stack.
+             * When the monitor finishes, check its return value:
+             *
+             *  - on void: abort execution
+             *  - on non-void: put the monitor's return value in the output
+             *    register of the offending instruction, and continue execution
+             *    as if nothing happened
+             */
+            auto const exid = e.exception_id;
+
+            /*
+             * If the stack is empty, there is no way to salvage execution,
+             * because any monitor launched would have nowhere to return to.
+             */
+            if (proc.stack->frames.empty()) {
+                throw viua::vm::abort_execution{
+                    *proc.stack,
+                    ("empty stack during an attempt to salvage execution from "
+                     + viua::runtime::PID{ exid.id }.to_string())
+                };
+            }
+
+            auto monitor_found = false;
+            for (auto i = size_t{0}; i < proc.stack->frames.size(); ++i) {
+                auto const fi = proc.stack->frames.size() - (i + 1);
+                auto const& f = proc.stack->frames.at(fi);
+
+                if ((monitor_found = f.monitor_for(exid).has_value())) {
+                    break;
+                }
+            }
+
+            if (monitor_found) {
+                auto const raw = *proc.stack->ip;
+                auto const opcode = viua::carve_just_opcode_out(raw);
+                auto const format = viua::carve_format_out(opcode);
+
+                switch (format) {
+                    using enum viua::arch::ops::FORMAT;
+                    case T:
+                    {
+                        auto out = viua::vm::ins::mutable_proxy(
+                            *proc.stack,
+                            viua::arch::ops::T::decode(raw).out);
+                        out = -1;
+                        break;
+                    }
+                    default:
+                        throw viua::vm::abort_execution{
+                            *proc.stack,
+                            ("invalid instruction format to salvage execution from "
+                             + viua::runtime::PID{ exid.id }.to_string())
+                        };
+                }
+
+                /*
+                 * Resume execution after the offending instruction.
+                 */
+                ++proc.stack->ip;
+                break;
+            } else {
+                throw viua::vm::abort_execution{
+                    *proc.stack,
+                    ("no monitor could salvage execution from "
+                     + viua::runtime::PID{ exid.id }.to_string())
+                };
+            }
+        }
 
         if (perf_opcode.has_value()) {
             ++proc.core->perf_counters.ops_counter[*perf_opcode];

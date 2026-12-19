@@ -39,6 +39,7 @@
 #include <viua/support/memory.h>
 #include <viua/support/number.h>
 #include <viua/vm/elf.h>
+#include <viua/vm/exceptions.h>
 #include <viua/vm/io/sched.hh>
 #include <viua/vm/perf.hh>
 
@@ -133,6 +134,16 @@ struct Register {
                 }
             }
             return std::strong_ordering::equal;
+        }
+
+        auto match(exid_type const) const -> bool;
+
+        static auto of(Exception const e) -> exid_type
+        {
+            auto v = exid_type{};
+            auto const e_value = htobe64(std::to_underlying(e));
+            memcpy(v.id.s6_addr + 8, &e_value, sizeof(e_value));
+            return v;
         }
     };
 
@@ -383,6 +394,7 @@ struct Frame {
      * Every frame can have monitors attached (see the MEXI instruction).
      */
     std::map<Register::exid_type, addr_type> monitors;
+    auto monitor_for(Register::exid_type const) const -> std::optional<addr_type>;
 
     inline Frame(
         size_t const sz,
@@ -695,6 +707,30 @@ struct abort_execution {
     inline auto what() const -> std::string_view
     {
         return message;
+    }
+};
+
+struct salvage_execution {
+    using stack_type = viua::vm::Stack;
+    stack_type const& stack;
+
+    using exception_id_type = Register::exid_type;
+    exception_id_type const exception_id;
+
+    std::optional<std::string> message;
+
+    inline salvage_execution(
+        stack_type const& s,
+        exception_id_type const e,
+        std::optional<std::string> m = std::nullopt)
+        : stack{ s }
+        , exception_id{std::move(e)}
+        , message{ std::move(m) }
+    {}
+
+    inline auto what() const -> std::string
+    {
+        return message.value_or("");
     }
 };
 }  // namespace viua::vm

@@ -622,6 +622,13 @@ auto native_div(
     using fn_type = std::divides<>;
 
     if (auto const v = rhs.cast_to<int64_t>(); lhs_i64 and v) {
+        if (v.value() == 0) {
+            throw salvage_execution{
+                stack,
+                Register::exid_type::of(viua::vm::Exception::Division_by_zero),
+            };
+        }
+
         out = fn_type{}(*lhs.get<int64_t>(), *v);
         return;
     }
