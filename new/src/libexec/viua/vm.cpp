@@ -101,13 +101,13 @@ auto run(
     viua::vm::Process& proc) -> bool
 {
     auto const ip_ok = [&proc]() -> bool
-    { return proc.module.ip_in_valid_range(proc.stack.ip); };
+    { return proc.module.ip_in_valid_range(proc.stack->ip); };
 
     if constexpr (viua::vm::ins::VIUA_TRACE_CYCLES) {
         viua::TRACE_STREAM
             << "cycle at " << proc.module.elf_path.native() << "[.text+0x"
             << std::hex << std::setw(16) << std::setfill('0')
-            << ((proc.stack.ip - proc.module.ip_base)
+            << ((proc.stack->ip - proc.module.ip_base)
                 * sizeof(viua::arch::instruction_type))
             << std::dec << "] in process " << proc.pid.to_string()
             << viua::TRACE_STREAM.endl;
@@ -115,15 +115,15 @@ auto run(
 
     using viua::vm::PREEMPTION_THRESHOLD;
     for (auto i = size_t{ 0 }; i < PREEMPTION_THRESHOLD and ip_ok(); ++i) {
-        auto const record_performance_data = static_cast<bool>(proc.stack.ip);
+        auto const record_performance_data = static_cast<bool>(proc.stack->ip);
         auto const perf_opcode =
             record_performance_data
                 ? std::optional{ static_cast<viua::arch::opcode_type>(
-                      viua::carve_just_opcode_out(*proc.stack.ip)) }
+                      viua::carve_just_opcode_out(*proc.stack->ip)) }
                 : std::nullopt;
         auto const perf_timer = std::chrono::steady_clock::now();
 
-        proc.stack.ip = viua::vm::ins::execute(proc.stack, proc.stack.ip);
+        proc.stack->ip = viua::vm::ins::execute(*proc.stack, proc.stack->ip);
 
         if (perf_opcode.has_value()) {
             ++proc.core->perf_counters.ops_counter[*perf_opcode];
@@ -135,13 +135,13 @@ auto run(
         ++proc.core->perf_counters.total_ops_executed;
     }
 
-    if (proc.stack.frames.empty()) {
+    if (proc.stack->frames.empty()) {
         viua::TRACE_STREAM << "[vm:sched:proc] process " << proc.pid.to_string()
                            << " has empty stack" << viua::TRACE_STREAM.endl;
         return false;
     }
     if (not ip_ok()) {
-        auto const bad_address = ((proc.stack.ip - proc.module.ip_base)
+        auto const bad_address = ((proc.stack->ip - proc.module.ip_base)
                                   * sizeof(viua::arch::instruction_type));
         std::println(
             stderr, "[vm] ip {:08x} outside of valid range", bad_address);

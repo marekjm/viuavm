@@ -555,7 +555,7 @@ auto repl_eval(
             return true;
         }
 
-        if (proc->stack.frames.empty()) {
+        if (proc->stack->frames.empty()) {
             std::cerr << "stack empty\n\r";
         } else {
             viua::vm::ins::print_backtrace(proc->stack);
@@ -581,7 +581,7 @@ auto repl_eval(
             auto const user_frame_index =
                 (p(2).has_value() ? std::stoull(std::string{ *p(2) })
                                   : REPL_STATE->selected_frame.value_or(0));
-            if (user_frame_index >= proc->stack.frames.size()) {
+            if (user_frame_index >= proc->stack->frames.size()) {
                 std::cerr << esc(2, COLOR_FG_RED) << "error"
                           << esc(2, ATTR_RESET) << ": frame "
                           << user_frame_index << " does not exist\n\r";
@@ -589,12 +589,12 @@ auto repl_eval(
             }
 
             auto const physical_frame_index =
-                proc->stack.frames.size() - user_frame_index - 1;
-            auto const& frame = proc->stack.frames.at(physical_frame_index);
-            viua::vm::ins::print_backtrace(proc->stack, physical_frame_index);
+                proc->stack->frames.size() - user_frame_index - 1;
+            auto const& frame = proc->stack->frames.at(physical_frame_index);
+            viua::vm::ins::print_backtrace(*proc->stack, physical_frame_index);
             viua::vm::ins::dump_registers(frame.parameters, proc->atoms, "p");
             viua::vm::ins::dump_registers(frame.registers, proc->atoms, "l");
-            viua::vm::ins::dump_registers(proc->stack.args, proc->atoms, "a");
+            viua::vm::ins::dump_registers(proc->stac->.args, proc->atoms, "a");
             viua::vm::ins::dump_memory(proc->memory);
         } else if (p(1).value_or("") == "ip") {
             if (not REPL_STATE->selected_pid) {
@@ -615,9 +615,9 @@ auto repl_eval(
 
             auto const& module = proc->module;
             std::cout << "  " << std::hex << std::setfill(' ') << std::setw(16)
-                      << proc->stack.ip << " " << module.elf_path.native()
+                      << proc->stack->ip << " " << module.elf_path.native()
                       << "[.text+0x" << std::hex << std::setfill('0')
-                      << std::setw(16) << (proc->stack.ip - module.ip_base)
+                      << std::setw(16) << (proc->stack->ip - module.ip_base)
                       << "]"
                       << "\n";
             std::cout
@@ -651,13 +651,13 @@ auto repl_eval(
 
         try {
             for (auto i = size_t{ 0 }; i < limit; ++i) {
-                if (not proc->module.ip_in_valid_range(proc->stack.ip)) {
+                if (not proc->module.ip_in_valid_range(proc->stack->ip)) {
                     throw viua::vm::abort_execution{
-                        proc->stack, "ip outside of valid range"
+                        *proc->stack, "ip outside of valid range"
                     };
                 }
-                proc->stack.ip =
-                    viua::vm::ins::execute(proc->stack, proc->stack.ip);
+                proc->stack->ip =
+                    viua::vm::ins::execute(*proc->stack, proc->stack->ip);
             }
         } catch (viua::vm::abort_execution const& e) {
             std::cerr << esc(2, COLOR_FG_RED) << "error" << esc(2, ATTR_RESET)
@@ -688,15 +688,15 @@ auto repl_eval(
             for (auto i = size_t{ 0 }; i < limit; ++i) {
                 auto instruction = viua::arch::instruction_type{};
                 do {
-                    if (not proc->module.ip_in_valid_range(proc->stack.ip)) {
+                    if (not proc->module.ip_in_valid_range(proc->stack->ip)) {
                         throw viua::vm::abort_execution{
-                            proc->stack, "ip outside of valid range"
+                            *proc->stack, "ip outside of valid range"
                         };
                     }
-                    instruction = *proc->stack.ip;
-                    proc->stack.ip =
-                        viua::vm::ins::execute(proc->stack, proc->stack.ip);
-                } while (proc->stack.ip != nullptr);
+                    instruction = *proc->stack->ip;
+                    proc->stack->ip =
+                        viua::vm::ins::execute(*proc->stack, proc->stack->ip);
+                } while (proc->stack->ip != nullptr);
             }
         } catch (viua::vm::abort_execution const& e) {
             std::cerr << esc(2, COLOR_FG_RED) << "error" << esc(2, ATTR_RESET)
@@ -728,7 +728,7 @@ auto repl_eval(
 
         auto const user_frame_index =
             REPL_STATE->selected_frame.value_or(0) + 1;
-        if (user_frame_index >= proc->stack.frames.size()) {
+        if (user_frame_index >= proc->stack->frames.size()) {
             std::cerr << esc(2, COLOR_FG_RED) << "error" << esc(2, ATTR_RESET)
                       << ": frame " << user_frame_index
                       << " does not exist\n\r";
@@ -737,8 +737,8 @@ auto repl_eval(
 
         REPL_STATE->selected_frame = user_frame_index;
         auto const physical_frame_index =
-            proc->stack.frames.size() - user_frame_index - 1;
-        viua::vm::ins::print_backtrace(proc->stack, physical_frame_index);
+            proc->stack->frames.size() - user_frame_index - 1;
+        viua::vm::ins::print_backtrace(*proc->stack, physical_frame_index);
     } else if (*p(0) == "down") {
         if (not REPL_STATE->selected_pid) {
             std::cerr << esc(2, COLOR_FG_RED) << "error" << esc(2, ATTR_RESET)
@@ -757,7 +757,7 @@ auto repl_eval(
 
         auto const user_frame_index =
             REPL_STATE->selected_frame.value_or(0) - 1;
-        if (user_frame_index >= proc->stack.frames.size()) {
+        if (user_frame_index >= proc->stack->frames.size()) {
             std::cerr << esc(2, COLOR_FG_RED) << "error" << esc(2, ATTR_RESET)
                       << ": frame " << user_frame_index
                       << " does not exist\n\r";
@@ -766,7 +766,7 @@ auto repl_eval(
 
         REPL_STATE->selected_frame = user_frame_index;
         auto const physical_frame_index =
-            proc->stack.frames.size() - user_frame_index - 1;
+            proc->stack->frames.size() - user_frame_index - 1;
         viua::vm::ins::print_backtrace(proc->stack, physical_frame_index);
     } else if (*p(0) == "eval" and (p(1).has_value() and *p(1) == "asm")) {
         if (not p(2).has_value()) {
@@ -798,7 +798,7 @@ auto make_breakpoint(
         }
 
         auto const proc = state.core->find(*state.selected_pid);
-        return Breakpoint{ static_cast<size_t>(proc->stack.ip
+        return Breakpoint{ static_cast<size_t>(proc->stack->ip
                                                - proc->module.ip_base),
                            std::nullopt };
     } else {
@@ -932,8 +932,8 @@ auto repl_eval(
                                 std::string{ i });
                         })
                     .or_else([&state]() { return state.selected_frame; })
-                    .value_or(stack.frames.size() - 1);
-            if (frame_index >= stack.frames.size()) {
+                    .value_or(stack->frames.size() - 1);
+            if (frame_index >= stack->frames.size()) {
                 std::println(
                     "selected frame index #{} is too big", frame_index);
                 return true;
@@ -941,12 +941,12 @@ auto repl_eval(
 
             std::println("frame #{}", frame_index);
 
-            auto const& frame = stack.frames.at(frame_index);
+            auto const& frame = stack->frames.at(frame_index);
 
             viua::vm::backtrace::dump_registers(
-                frame.parameters, stack.proc->atoms, "p");
+                frame.parameters, stack->proc->atoms, "p");
             viua::vm::backtrace::dump_registers(
-                frame.registers, stack.proc->atoms, "l");
+                frame.registers, stack->proc->atoms, "l");
         } else if (subject == "actor") {
             if (REPL_STATE->selected_pid) {
                 std::println("actor {}", REPL_STATE->selected_pid->to_string());
@@ -1061,13 +1061,13 @@ auto repl_eval(
 
         try {
             for (auto i = size_t{ 0 }; i < limit; ++i) {
-                if (not proc->module.ip_in_valid_range(proc->stack.ip)) {
+                if (not proc->module.ip_in_valid_range(proc->stack->ip)) {
                     throw viua::vm::abort_execution{
-                        proc->stack, "ip outside of valid range"
+                        *proc->stack, "ip outside of valid range"
                     };
                 }
-                proc->stack.ip =
-                    viua::vm::ins::execute(proc->stack, proc->stack.ip);
+                proc->stack->ip =
+                    viua::vm::ins::execute(*proc->stack, proc->stack->ip);
             }
         } catch (viua::vm::abort_execution const& e) {
             std::println("aborted execution: {}", e.what());
@@ -1089,7 +1089,7 @@ auto repl_eval(
         REPL_STATE->selected_frame.reset();
 
         try {
-            while (proc->module.ip_in_valid_range(proc->stack.ip)) {
+            while (proc->module.ip_in_valid_range(proc->stack->ip)) {
                 /*
                  * FIXME breakpoints
                  *
@@ -1101,7 +1101,7 @@ auto repl_eval(
                  */
                 {
                     auto const offset = static_cast<size_t>(
-                        proc->stack.ip - proc->module.ip_base);
+                        proc->stack->ip - proc->module.ip_base);
                     auto const& bs = state.breakpoints;
                     auto const b = std::find_if(bs.begin(),
                                                 bs.end(),
@@ -1116,11 +1116,11 @@ auto repl_eval(
                     }
                 }
 
-                proc->stack.ip =
-                    viua::vm::ins::execute(proc->stack, proc->stack.ip);
+                proc->stack->ip =
+                    viua::vm::ins::execute(*proc->stack, proc->stack->ip);
             }
-            if (not proc->module.ip_in_valid_range(proc->stack.ip)) {
-                throw viua::vm::abort_execution{ proc->stack,
+            if (not proc->module.ip_in_valid_range(proc->stack->ip)) {
+                throw viua::vm::abort_execution{ *proc->stack,
                                                  "ip outside of valid range" };
             }
         } catch (viua::vm::abort_execution const& e) {
@@ -1150,15 +1150,15 @@ auto repl_eval(
              * just "continue" running the program, you would have to manually
              * step over the breaking instruction.
              */
-            if (not proc->module.ip_in_valid_range(proc->stack.ip)) {
-                throw viua::vm::abort_execution{ proc->stack,
+            if (not proc->module.ip_in_valid_range(proc->stack->ip)) {
+                throw viua::vm::abort_execution{ *proc->stack,
                                                  "ip outside of valid range" };
             } else {
-                proc->stack.ip =
-                    viua::vm::ins::execute(proc->stack, proc->stack.ip);
+                proc->stack->ip =
+                    viua::vm::ins::execute(*proc->stack, proc->stack->ip);
             }
 
-            while (proc->module.ip_in_valid_range(proc->stack.ip)) {
+            while (proc->module.ip_in_valid_range(proc->stack->ip)) {
                 /*
                  * FIXME breakpoints
                  *
@@ -1170,7 +1170,7 @@ auto repl_eval(
                  */
                 {
                     auto const offset = static_cast<size_t>(
-                        proc->stack.ip - proc->module.ip_base);
+                        proc->stack->ip - proc->module.ip_base);
                     auto const& bs = state.breakpoints;
                     auto const b = std::find_if(bs.begin(),
                                                 bs.end(),
@@ -1185,11 +1185,11 @@ auto repl_eval(
                     }
                 }
 
-                proc->stack.ip =
-                    viua::vm::ins::execute(proc->stack, proc->stack.ip);
+                proc->stack->ip =
+                    viua::vm::ins::execute(*proc->stack, proc->stack->ip);
             }
-            if (not proc->module.ip_in_valid_range(proc->stack.ip)) {
-                throw viua::vm::abort_execution{ proc->stack,
+            if (not proc->module.ip_in_valid_range(proc->stack->ip)) {
+                throw viua::vm::abort_execution{ *proc->stack,
                                                  "ip outside of valid range" };
             }
         } catch (viua::vm::abort_execution const& e) {
@@ -1211,7 +1211,7 @@ auto repl_eval(
 
         auto const user_frame_index =
             REPL_STATE->selected_frame.value_or(0) + 1;
-        if (user_frame_index >= proc->stack.frames.size()) {
+        if (user_frame_index >= proc->stack->frames.size()) {
             std::println("frame {} does not exist", user_frame_index);
             return true;
         }
@@ -1232,7 +1232,7 @@ auto repl_eval(
 
         auto const user_frame_index =
             REPL_STATE->selected_frame.value_or(0) - 1;
-        if (user_frame_index >= proc->stack.frames.size()) {
+        if (user_frame_index >= proc->stack->frames.size()) {
             std::println("frame {} does not exist", user_frame_index);
             return true;
         }
@@ -1253,7 +1253,7 @@ auto repl_eval(
 
         auto const user_frame_index =
             REPL_STATE->selected_frame.value_or(0) - 1;
-        if (user_frame_index >= proc->stack.frames.size()) {
+        if (user_frame_index >= proc->stack->frames.size()) {
             std::println("frame {} does not exist", user_frame_index);
             return true;
         }
@@ -1272,7 +1272,7 @@ auto repl_eval(
             return true;
         }
 
-        viua::vm::backtrace::print_backtrace(proc->stack);
+        viua::vm::backtrace::print_backtrace(*proc->stack);
     } else if (leader == "break" or leader == "b") {
         auto const b = make_breakpoint(state, p(1));
 

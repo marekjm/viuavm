@@ -580,7 +580,9 @@ struct Process {
     uint16_t arithmetic_width{ 64 };
 
     using stack_type = Stack;
-    stack_type stack;
+    uint64_t stacks_counter{ 0 };
+    std::map<uint64_t, stack_type> stacks;
+    stack_type* stack{ nullptr };
 
     std::vector<Page> memory;
     std::map<Pointer::id_type, Pointer> pointers;
@@ -601,8 +603,9 @@ struct Process {
         , core{ c }
         , module{ m }
         , strtab{ &m.strings_table }
-        , stack{ *this }
     {
+        auto const [it, _] = stacks.emplace(++stacks_counter, *this);
+        stack = &it->second;
         memory.emplace_back();
     }
 
@@ -611,8 +614,8 @@ struct Process {
         stack_type::addr_type const entry_ip,
         stack_type::addr_type const return_ip) -> void
     {
-        stack.push(locals, entry_ip, return_ip);
-        stack.ip = entry_ip;
+        stack->push(locals, entry_ip, return_ip);
+        stack->ip = entry_ip;
     }
 };
 
