@@ -625,6 +625,7 @@ auto native_div(
         if (v.value() == 0) {
             throw salvage_execution{
                 stack,
+                op.instruction.out,
                 Register::exid_type::of(viua::vm::Exception::Division_by_zero),
             };
         }
