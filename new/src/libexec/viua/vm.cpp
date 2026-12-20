@@ -202,7 +202,9 @@ auto run(
                 auto const& faulting_stack = *proc.stack;
                 proc.activate_stack(proc.spawn_stack());
                 proc.stack->continue_on = faulting_stack.id;
+
                 proc.stack->salvage_from = exid;
+                proc.stack->salvage_to = e.salvage_to;
 
                 proc.push_frame(
                     viua::arch::MAX_REGISTER_INDEX,
@@ -260,28 +262,9 @@ auto run(
                 };
             }
 
-            auto const raw = *proc.stack->ip;
-            auto const opcode = viua::carve_just_opcode_out(raw);
-            auto const format = viua::carve_format_out(opcode);
-
-            switch (format) {
-                using enum viua::arch::ops::FORMAT;
-                case T:
-                {
-                    auto out = viua::vm::ins::mutable_proxy(
-                        *proc.stack,
-                        viua::arch::ops::T::decode(raw).out);
-                    out = monitor_stack.exit_value.value;
-                    break;
-                }
-                default:
-                    throw viua::vm::abort_execution{
-                        *proc.stack,
-                        ("invalid instruction format to salvage execution from "
-                         + viua::runtime::PID{
-                            monitor_stack.salvage_from.value().id }.to_string())
-                    };
-            }
+            viua::vm::ins::mutable_proxy(
+                *proc.stack,
+                monitor_stack.salvage_to.value()) = monitor_stack.exit_value.value;
 
             /*
              * Resume execution after the offending instruction.

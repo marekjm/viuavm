@@ -463,7 +463,9 @@ struct Stack {
     Register exit_value;
 
     std::optional<id_type> continue_on;
+
     std::optional<Register::exid_type> salvage_from;
+    std::optional<viua::arch::Register_access> salvage_to;
 
     std::vector<Frame> frames;
 
@@ -717,7 +719,7 @@ struct salvage_execution {
     using stack_type = viua::vm::Stack;
     stack_type const& stack;
 
-    viua::arch::Register_access result_to;
+    viua::arch::Register_access salvage_to;
 
     using exception_id_type = Register::exid_type;
     exception_id_type const exception_id;
@@ -730,7 +732,7 @@ struct salvage_execution {
         exception_id_type const e,
         std::optional<std::string> m = std::nullopt)
         : stack{ s }
-        , result_to{ rt }
+        , salvage_to{ rt }
         , exception_id{std::move(e)}
         , message{ std::move(m) }
     {}
