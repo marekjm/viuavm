@@ -136,6 +136,13 @@ auto run(
              */
             auto const exid = e.exception_id;
 
+            viua::TRACE_STREAM
+                << "[vm:sched:proc] process "
+                << proc.pid.to_string()
+                << " encountered exception "
+                << viua::runtime::PID{ exid.id }.to_string()
+                << viua::TRACE_STREAM.endl;
+
             /*
              * If the stack is empty, there is no way to salvage execution,
              * because any monitor launched would have nowhere to return to.
@@ -148,43 +155,66 @@ auto run(
                 };
             }
 
-            auto monitor_found = false;
+            auto monitor_found = std::optional<viua::vm::Frame::addr_type>{};
             for (auto i = size_t{0}; i < proc.stack->frames.size(); ++i) {
                 auto const fi = proc.stack->frames.size() - (i + 1);
                 auto const& f = proc.stack->frames.at(fi);
 
-                if ((monitor_found = f.monitor_for(exid).has_value())) {
+                if ((monitor_found = f.monitor_for(exid)).has_value()) {
                     break;
                 }
             }
 
-            if (monitor_found) {
-                auto const raw = *proc.stack->ip;
-                auto const opcode = viua::carve_just_opcode_out(raw);
-                auto const format = viua::carve_format_out(opcode);
+            if (monitor_found.has_value()) {
+                auto const& elf  = proc.module.elf;
 
-                switch (format) {
-                    using enum viua::arch::ops::FORMAT;
-                    case T:
-                    {
-                        auto out = viua::vm::ins::mutable_proxy(
-                            *proc.stack,
-                            viua::arch::ops::T::decode(raw).out);
-                        out = -1;
-                        break;
-                    }
-                    default:
-                        throw viua::vm::abort_execution{
-                            *proc.stack,
-                            ("invalid instruction format to salvage execution from "
-                             + viua::runtime::PID{ exid.id }.to_string())
-                        };
-                }
+                auto entry_off =
+                    static_cast<size_t>(monitor_found.value() - proc.module.ip_base)
+                    * sizeof(viua::arch::instruction_type);
+                auto const sym =
+                    std::find_if(elf.symtab.begin(),
+                                 elf.symtab.end(),
+                                 [entry_off](auto const& each) -> bool
+                                 {
+                                     return (each.st_value == entry_off)
+                                            and (ELF64_ST_TYPE(each.st_info) == STT_FUNC);
+                                 });
+
+                viua::TRACE_STREAM
+                    << "[vm:sched:proc] process "
+                    << proc.pid.to_string()
+                    << " has a monitor for exception "
+                    << viua::runtime::PID{ exid.id }.to_string()
+                    << ": "
+                    << elf.str_at(sym->st_name)
+                    << viua::TRACE_STREAM.endl;
+
+                viua::TRACE_STREAM
+                    << "[vm:sched:proc] process "
+                    << proc.pid.to_string()
+                    << " switching to salvage stack"
+                    << viua::TRACE_STREAM.endl;
 
                 /*
-                 * Resume execution after the offending instruction.
+                 * Logging is done, not do the real work.
                  */
-                ++proc.stack->ip;
+
+                auto const& faulting_stack = *proc.stack;
+                proc.activate_stack(proc.spawn_stack());
+                proc.stack->continue_on = faulting_stack.id;
+                proc.stack->salvage_from = exid;
+
+                proc.push_frame(
+                    viua::arch::MAX_REGISTER_INDEX,
+                    monitor_found.value(),
+                    nullptr);
+
+                proc.stack->frames.back().result_to =
+                    viua::arch::Register_access::make_exit_value();
+
+                proc.frame_pointer = proc.stack_break;
+                proc.stack->frames.back().saved.fp = proc.frame_pointer;
+                proc.stack->frames.back().saved.sbrk = proc.stack_break;
                 break;
             } else {
                 throw viua::vm::abort_execution{
@@ -208,7 +238,58 @@ auto run(
     if (proc.stack->frames.empty()) {
         viua::TRACE_STREAM << "[vm:sched:proc] process " << proc.pid.to_string()
                            << " has empty stack" << viua::TRACE_STREAM.endl;
-        return false;
+
+        if (proc.stack->continue_on.has_value()) {
+            auto const& monitor_stack = *proc.stack;
+
+            proc.activate_stack(
+                proc.stacks.at(monitor_stack.continue_on.value()));
+
+            if (monitor_stack.exit_value.is_void()) {
+                /*
+                 * Throw as if from the faulting stack, because at this point
+                 * the monitor stack is empty so there is no instruction to
+                 * show as the aborted one.
+                 * Also, arguably, the failure originated at the faulting
+                 * instruction the monitor has been spawned for, so it is not
+                 * actually a bad idea to point to it.
+                 */
+                throw viua::vm::abort_execution{
+                    *proc.stack,
+                    "salvage stack did not return a value"
+                };
+            }
+
+            auto const raw = *proc.stack->ip;
+            auto const opcode = viua::carve_just_opcode_out(raw);
+            auto const format = viua::carve_format_out(opcode);
+
+            switch (format) {
+                using enum viua::arch::ops::FORMAT;
+                case T:
+                {
+                    auto out = viua::vm::ins::mutable_proxy(
+                        *proc.stack,
+                        viua::arch::ops::T::decode(raw).out);
+                    out = monitor_stack.exit_value.value;
+                    break;
+                }
+                default:
+                    throw viua::vm::abort_execution{
+                        *proc.stack,
+                        ("invalid instruction format to salvage execution from "
+                         + viua::runtime::PID{
+                            monitor_stack.salvage_from.value().id }.to_string())
+                    };
+            }
+
+            /*
+             * Resume execution after the offending instruction.
+             */
+            ++proc.stack->ip;
+        } else {
+            return false;
+        }
     }
     if (not ip_ok()) {
         auto const bad_address = ((proc.stack->ip - proc.module.ip_base)
