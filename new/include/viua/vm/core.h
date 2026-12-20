@@ -407,8 +407,10 @@ struct Core {
 
 struct Stack {
     using addr_type = viua::arch::instruction_type const*;
+    using id_type = uint64_t;
 
     Process* proc;
+    id_type id;
 
     addr_type ip{ nullptr };
 
@@ -416,8 +418,11 @@ struct Stack {
     std::vector<Register> args;
 
     explicit inline Stack(
-        Process& p)
+          Process& p
+        , id_type const i
+    )
         : proc{ &p }
+        , id{ i }
     {}
 
     Stack(Stack const&)                      = delete;
@@ -580,8 +585,8 @@ struct Process {
     uint16_t arithmetic_width{ 64 };
 
     using stack_type = Stack;
-    uint64_t stacks_counter{ 0 };
-    std::map<uint64_t, stack_type> stacks;
+    stack_type::id_type stacks_counter{ 0 };
+    std::map<stack_type::id_type, stack_type> stacks;
     stack_type* stack{ nullptr };
 
     std::vector<Page> memory;
@@ -604,8 +609,7 @@ struct Process {
         , module{ m }
         , strtab{ &m.strings_table }
     {
-        auto const [it, _] = stacks.emplace(++stacks_counter, *this);
-        stack = &it->second;
+        activate_stack(spawn_stack());
         memory.emplace_back();
     }
 
@@ -616,6 +620,21 @@ struct Process {
     {
         stack->push(locals, entry_ip, return_ip);
         stack->ip = entry_ip;
+    }
+
+    inline auto spawn_stack() -> stack_type&
+    {
+        auto const new_stack_id = ++stacks_counter;
+        auto const [it, _] = stacks.try_emplace(
+              new_stack_id
+            , *this
+            , new_stack_id);
+        stack = &it->second;
+        return *stack;
+    }
+    inline auto activate_stack(stack_type& s) -> void
+    {
+        stack = &s;
     }
 };
 
