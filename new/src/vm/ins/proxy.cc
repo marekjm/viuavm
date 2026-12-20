@@ -77,6 +77,8 @@ auto mutable_proxy(
         case SPECIAL:
             if (a.is_void()) {
                 return { nullptr };
+            } else if (a.is_exit_value()) {
+                return { &stack.exit_value };
             } else {
                 throw abort_execution{
                     stack, "illegal write access to register " + a.to_string()
@@ -176,6 +178,8 @@ auto immutable_proxy(
             return placeholder_zero_signed;
         case ZERO_UNSIGNED:
             return placeholder_zero_unsigned;
+        case EXIT_VALUE:
+            break;
     }
     throw abort_execution{ stack,
                            "illegal special register "

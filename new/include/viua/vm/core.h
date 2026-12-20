@@ -410,6 +410,8 @@ struct Stack {
 
     addr_type ip{ nullptr };
 
+    Register exit_value;
+
     std::vector<Frame> frames;
     std::vector<Register> args;
 

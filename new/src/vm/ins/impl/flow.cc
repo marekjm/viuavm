@@ -123,10 +123,6 @@ auto execute(
     auto fr = std::move(stack.frames.back());
     stack.frames.pop_back();
 
-    if (stack.frames.empty()) {
-        return fr.return_address;
-    }
-
     if (auto const rt = fr.result_to; not rt.is_void()) {
         // FIXME detect trying to return a dereference and throw an exception.
         // The following code is invalid and should be rejected:
@@ -143,6 +139,10 @@ auto execute(
         }
 
         mutable_proxy(stack, rt) = ret;
+    }
+
+    if (stack.frames.empty()) {
+        return fr.return_address;
     }
 
     stack.proc->frame_pointer = stack.frames.back().saved.fp;

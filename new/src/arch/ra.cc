@@ -84,6 +84,10 @@ auto Register_access::make_zero_unsigned() -> Register_access
 {
     return Register_access{ viua::arch::SPECIAL_REGISTER::ZERO_UNSIGNED };
 }
+auto Register_access::make_exit_value() -> Register_access
+{
+    return Register_access{ viua::arch::SPECIAL_REGISTER::EXIT_VALUE };
+}
 
 auto to_string(
     viua::arch::SPECIAL_REGISTER const r) -> std::string
@@ -96,6 +100,8 @@ auto to_string(
             return "zero";
         case ZERO_UNSIGNED:
             return "uzero";
+        case EXIT_VALUE:
+            return "exit_value";
     }
     return "<invalid special register>";
 }

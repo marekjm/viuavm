@@ -113,6 +113,7 @@ enum class SPECIAL_REGISTER : uint8_t
     VOID          = 0b000000,
     ZERO_SIGNED   = 0b000001,
     ZERO_UNSIGNED = 0b000010,
+    EXIT_VALUE    = 0b000011,
 };
 auto to_string(SPECIAL_REGISTER const) -> std::string;
 
@@ -156,6 +157,13 @@ struct Register_access {
                and (static_cast<SPECIAL_REGISTER>(index) == VOID);
     }
 
+    inline auto is_exit_value() const -> bool
+    {
+        using enum SPECIAL_REGISTER;
+        return (set == set_type::SPECIAL)
+               and (static_cast<SPECIAL_REGISTER>(index) == EXIT_VALUE);
+    }
+
     /*
      * General purpose register sets.
      */
@@ -169,6 +177,7 @@ struct Register_access {
     static auto make_void() -> Register_access;
     static auto make_zero_signed() -> Register_access;
     static auto make_zero_unsigned() -> Register_access;
+    static auto make_exit_value() -> Register_access;
 
     auto to_string() const -> std::string;
 };
