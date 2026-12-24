@@ -216,7 +216,7 @@ def indicate_progress(start_timepoint, message, *, erase=True):
 
 
 EBREAK_LINE_PRIMITIVE = re.compile(
-    r"\[(\d+)\.([lap])\] (is|iu|fl|db|atom|pid|raw) (.*)"
+    r"\[(\d+)\.([lap])\] (is|iu|fl|db|atom|pid|raw|ptr) (.*)"
 )
 EBREAK_LINE_SPECIAL = re.compile(r"\[(fptr|sbrk)\] (is|iu|fl|db) (.*)")
 EBREAK_MEMORY_LINE = re.compile(
@@ -422,9 +422,6 @@ EBREAK_BACKTRACE_ENTRY = re.compile(
 EBREAK_CONTENTS_OF = re.compile(r"^of #(\d+|last)")
 EBREAK_SELECT = re.compile(r"^ebreak (-?\d+) in proc(?:ess)? (\[[a-f0-9:]+\])")
 
-EBREAK_LINE_PRIMITIVE = re.compile(
-    r"\[(\d+)\.([lap])\] (is|iu|fl|db|ptr|atom|pid) (.*)"
-)
 EBREAK_LINE_VOID = re.compile(r"\[(\d+)\.([lap])\] void")
 
 
