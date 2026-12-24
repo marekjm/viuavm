@@ -145,9 +145,11 @@ auto execute(
                          });
 
                 TRACE_STREAM << std::format(
-                    "       monitor {} with {}\n",
+                    "       monitor {} with {} at {}[.text+0x{:016x}]\n",
                     viua::runtime::PID{ exid.id }.to_string(),
-                    ((sym == elf.symtab.end()) ? "??" : elf.str_at(sym->st_name))
+                    ((sym == elf.symtab.end()) ? "??" : elf.str_at(sym->st_name)),
+                    stack.proc->module.elf_path.native(),
+                    entry_off
                 );
             }
         }

@@ -216,9 +216,10 @@ def indicate_progress(start_timepoint, message, *, erase=True):
 
 
 EBREAK_LINE_PRIMITIVE = re.compile(
-    r"\[(\d+)\.([lap])\] (is|iu|fl|db|atom|pid|raw|ptr) (.*)"
+    r"\[(\d+)\.([lap])\] (is|iu|fl|db|atom|pid|raw|ptr|exid) (.*)"
 )
 EBREAK_LINE_SPECIAL = re.compile(r"\[(fptr|sbrk)\] (is|iu|fl|db) (.*)")
+EBREAK_LINE_MONITOR = re.compile(r"monitor (\[[0-9a-f:]+\]) with (.+) at (.+)\[(.+)\]")
 EBREAK_MEMORY_LINE = re.compile(
     r"([0-9a-f]{16}-[0-9a-f]{2}) ((?: [0-9a-f]{8}){4}) \| (.{16})"
 )
@@ -721,6 +722,7 @@ def consume_register_contents(ebreak_lines):
             "l": {},
             "a": {},
             "p": {},
+            "monitor": {},
         }
 
         while ebreak_lines:
@@ -746,6 +748,16 @@ def consume_register_contents(ebreak_lines):
                     object_type,
                     object_value,
                 )
+
+                ebreak_lines.pop(0)
+                continue
+            elif m := EBREAK_LINE_MONITOR.fullmatch(ebreak_lines[0]):
+                monitor_pattern, monitor_fn_name, monitor_fn_file, monitor_fn_address = m.groups()
+                registers["monitor"][monitor_pattern] = {
+                    "name": monitor_fn_name,
+                    "file": monitor_fn_file,
+                    "address": monitor_fn_address,
+                }
 
                 ebreak_lines.pop(0)
                 continue
