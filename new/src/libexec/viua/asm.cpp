@@ -3198,7 +3198,7 @@ auto cook_instructions(
             // difference between physical and logical index of each individual
             // instruction.
             //
-            // Since IF branches are mandaded to point to labels there is no
+            // Since IF branches are mandated to point to labels there is no
             // risk of accidentally inserting a physical address at this stage.
             // Just insert the index pointing to the symbol table, and fill it
             // in in the next step.
