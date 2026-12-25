@@ -668,7 +668,7 @@ struct Process {
         , module{ m }
         , strtab{ &m.strings_table }
     {
-        activate_stack(spawn_stack());
+        switch_stack_to(spawn_stack());
         memory.emplace_back();
     }
 
@@ -681,20 +681,8 @@ struct Process {
         stack->ip = entry_ip;
     }
 
-    inline auto spawn_stack() -> stack_type&
-    {
-        auto const new_stack_id = ++stacks_counter;
-        auto const [it, _] = stacks.try_emplace(
-              new_stack_id
-            , *this
-            , new_stack_id);
-        stack = &it->second;
-        return *stack;
-    }
-    inline auto activate_stack(stack_type& s) -> void
-    {
-        stack = &s;
-    }
+    auto spawn_stack() -> stack_type&;
+    auto switch_stack_to(stack_type& s) -> void;
 };
 
 struct abort_execution {
