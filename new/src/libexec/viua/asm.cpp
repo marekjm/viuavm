@@ -3031,6 +3031,8 @@ auto cook_instructions(
     auto active_label  = std::string{};
     auto labeller      = viua::view_ptr<ast::Label const>{};
 
+    auto active_frame      = std::optional<ast::Node>{};
+
     auto text = Text{};
     {
         using viua::arch::instruction_type;
@@ -3152,6 +3154,41 @@ auto cook_instructions(
         if (is_instruction) {
             auto const& raw_instr = static_cast<ast::Instruction&>(*each);
             std::println(stdout, "    cooking {}", raw_instr.leader.text);
+
+            auto const ldr = raw_instr.leader;
+            if (ldr.text == "frame") {
+                using viua::libs::errors::compile_time::Cause;
+                using viua::libs::errors::compile_time::Error;
+
+                if (active_frame) {
+                    throw Error{ ldr,
+                                 Cause::None,
+                                 "frame would overwrite an unused one" }
+                        .chain(Error{
+                            active_frame->leader,
+                            Cause::None,
+                            "previous frame declared here and unused" });
+                }
+
+                active_frame = raw_instr;
+            }
+
+            if ((ldr.text == "return") and active_frame) {
+                using viua::libs::errors::compile_time::Cause;
+                using viua::libs::errors::compile_time::Error;
+
+                throw Error{ ldr,
+                             Cause::None,
+                             "a frame would be left unused by return" }
+                    .chain(Error{
+                        active_frame->leader,
+                        Cause::None,
+                        "frame declared here and unused" });
+            }
+
+            if (ldr.text == "call" or ldr.text == "actor") {
+                active_frame.reset();
+            }
 
             // 1. expand the raw instruction
             // 2. append the resulting sequence to text
