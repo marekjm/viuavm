@@ -155,7 +155,9 @@ auto run(
                 };
             }
 
-            auto monitor_found = std::optional<viua::vm::Frame::addr_type>{};
+            auto monitor_found = std::optional<std::pair<
+                viua::vm::Register::exid_type,
+                viua::vm::Frame::addr_type>>{};
             for (auto i = size_t{0}; i < proc.stack->frames.size(); ++i) {
                 auto const fi = proc.stack->frames.size() - (i + 1);
                 auto const& f = proc.stack->frames.at(fi);
@@ -169,7 +171,7 @@ auto run(
                 auto const& elf  = proc.module.elf;
 
                 auto entry_off =
-                    static_cast<size_t>(monitor_found.value() - proc.module.ip_base)
+                    static_cast<size_t>(monitor_found.value().second - proc.module.ip_base)
                     * sizeof(viua::arch::instruction_type);
                 auto const sym =
                     std::find_if(elf.symtab.begin(),
@@ -185,8 +187,15 @@ auto run(
                     << proc.pid.to_string()
                     << " has a monitor for exception "
                     << viua::runtime::PID{ exid.id }.to_string()
+                    << " as "
+                    << viua::runtime::PID{ monitor_found.value().first.id }.to_string()
                     << ": "
                     << elf.str_at(sym->st_name)
+                    << " at "
+                    << proc.module.elf_path.native()
+                    << "[.text+0x"
+                    << std::hex << std::setw(16) << std::setfill('0')
+                    << entry_off << std::dec << "]"
                     << viua::TRACE_STREAM.endl;
 
                 viua::TRACE_STREAM
@@ -208,7 +217,7 @@ auto run(
 
                 proc.push_frame(
                     viua::arch::MAX_REGISTER_INDEX,
-                    monitor_found.value(),
+                    monitor_found.value().second,
                     nullptr);
 
                 proc.stack->frames.back().result_to =
