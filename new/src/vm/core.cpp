@@ -94,11 +94,11 @@ auto Register::exid_type::match(exid_type const e) const -> bool
 
     auto category = uint64_t{};
     memcpy(&category, id.s6_addr, sizeof(category));
-    category = category & (EXID_ID_MASK | EXID_ID_NAMESPACE_BIT);
+    category = be64toh(category) & (EXID_ID_MASK | EXID_ID_NAMESPACE_BIT);
 
     auto e_category = uint64_t{};
     memcpy(&e_category, e.id.s6_addr, sizeof(e_category));
-    e_category = e_category & (EXID_ID_MASK | EXID_ID_NAMESPACE_BIT);
+    e_category = be64toh(e_category) & (EXID_ID_MASK | EXID_ID_NAMESPACE_BIT);
 
     if (category != e_category) {
         return false;
@@ -109,21 +109,21 @@ auto Register::exid_type::match(exid_type const e) const -> bool
 
     auto name = uint64_t{};
     memcpy(&name, id.s6_addr + 8, sizeof(name));
-    name = name & EXID_ID_MASK;
+    auto const cmp_name = be64toh(name) & EXID_ID_MASK;
 
     auto e_name = uint64_t{};
-    memcpy(&e_name, e.id.s6_addr, sizeof(e_name));
-    e_name = e_name & EXID_ID_MASK;
+    memcpy(&e_name, e.id.s6_addr + 8, sizeof(e_name));
+    auto const cmp_e_name = be64toh(e_name) & EXID_ID_MASK;
 
-    return (name == e_name);
+    return (cmp_name == cmp_e_name);
 }
 
 auto Frame::monitor_for(Register::exid_type const e) const
-    -> std::optional<addr_type>
+    -> std::optional<std::pair<Register::exid_type, addr_type>>
 {
     for (auto const& [ pattern, m ] : monitors) {
         if (pattern.match(e)) {
-            return m;
+            return {{ pattern, m }};
         }
     }
 

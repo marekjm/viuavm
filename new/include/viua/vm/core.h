@@ -394,7 +394,7 @@ struct Frame {
      * Every frame can have monitors attached (see the MEXI instruction).
      */
     std::map<Register::exid_type, addr_type> monitors;
-    auto monitor_for(Register::exid_type const) const -> std::optional<addr_type>;
+    auto monitor_for(Register::exid_type const) const -> std::optional<std::pair<Register::exid_type, addr_type>>;
 
     inline Frame(
         size_t const sz,
