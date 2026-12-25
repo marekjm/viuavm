@@ -61,7 +61,7 @@ auto add(
     Stack& stack,
     viua::arch::opcode_type const style,
     T const lhs,
-    T const rhs) -> T
+    T const rhs) -> std::optional<T>
 {
     using namespace viua::arithmetic;
 
@@ -99,9 +99,7 @@ auto add(
                 using namespace viua::arithmetic::trapping;
                 auto const v = arithmetic_lhs + arithmetic_rhs;
                 if (not v.has_value()) {
-                    throw viua::vm::abort_execution{
-                        stack, "signed addition overflow"
-                    };
+                    return std::nullopt;
                 }
                 return static_cast<T>(v.value());
             }
@@ -253,7 +251,7 @@ auto div(
     Stack& stack,
     viua::arch::opcode_type const style,
     T const lhs,
-    T const rhs) -> T
+    T const rhs) -> std::expected<T, viua::vm::Exception>
 {
     using namespace viua::arithmetic;
 
@@ -291,9 +289,7 @@ auto div(
                 using namespace viua::arithmetic::trapping;
                 auto const v = arithmetic_lhs / arithmetic_rhs;
                 if (not v.has_value()) {
-                    throw viua::vm::abort_execution{
-                        stack, "signed division overflow"
-                    };
+                    return std::unexpected(v.error());
                 }
                 return static_cast<T>(v.value());
             }
@@ -428,11 +424,27 @@ auto styled_add(
     auto const lhs_u64 = lhs.holds<register_type::uint_type>();
 
     if (auto const v = rhs.cast_to<int64_t>(); lhs_i64 and v) {
-        out = impl::add(stack, style, *lhs.get<int64_t>(), *v);
+        auto const res = impl::add(stack, style, *lhs.get<int64_t>(), *v);
+        if (not res.has_value()) {
+            throw salvage_execution{
+                stack,
+                op.instruction.out,
+                Register::exid_type::of(viua::vm::Exception::Arithmetic_overflow),
+            };
+        }
+        out = static_cast<int64_t>(res.value());
         return;
     }
     if (auto const v = rhs.cast_to<uint64_t>(); lhs_u64 and v) {
-        out = impl::add(stack, style, *lhs.get<uint64_t>(), *v);
+        auto const res = impl::add(stack, style, *lhs.get<uint64_t>(), *v);
+        if (not res.has_value()) {
+            throw salvage_execution{
+                stack,
+                op.instruction.out,
+                Register::exid_type::of(viua::vm::Exception::Arithmetic_overflow),
+            };
+        }
+        out = static_cast<uint64_t>(res.value());
         return;
     }
 
@@ -664,11 +676,27 @@ auto styled_div(
     auto const lhs_u64 = lhs.holds<register_type::uint_type>();
 
     if (auto const v = rhs.cast_to<int64_t>(); lhs_i64 and v) {
-        out = impl::div(stack, style, *lhs.get<int64_t>(), *v);
+        auto const res = impl::div(stack, style, *lhs.get<int64_t>(), *v);
+        if (not res.has_value()) {
+            throw salvage_execution{
+                stack,
+                op.instruction.out,
+                Register::exid_type::of(res.error())
+            };
+        }
+        out = static_cast<int64_t>(res.value());
         return;
     }
     if (auto const v = rhs.cast_to<uint64_t>(); lhs_u64 and v) {
-        out = impl::div(stack, style, *lhs.get<uint64_t>(), *v);
+        auto const res = impl::div(stack, style, *lhs.get<uint64_t>(), *v);
+        if (not res.has_value()) {
+            throw salvage_execution{
+                stack,
+                op.instruction.out,
+                Register::exid_type::of(res.error())
+            };
+        }
+        out = static_cast<uint64_t>(res.value());
         return;
     }
 
@@ -816,17 +844,33 @@ auto styled_arithmetic_immediate_op(
     auto const lhs_u64 = lhs.template holds<register_type::uint_type>();
 
     if (lhs_i64) {
-        out = impl::add(stack,
+        auto const res = impl::add(stack,
                         style,
                         *lhs.template get<int64_t>(),
                         static_cast<int64_t>(immediate));
+        if (not res.has_value()) {
+            throw salvage_execution{
+                stack,
+                op.instruction.out,
+                Register::exid_type::of(viua::vm::Exception::Arithmetic_overflow),
+            };
+        }
+        out = static_cast<int64_t>(res.value());
         return;
     }
     if (lhs_u64) {
-        out = impl::add(stack,
+        auto const res = impl::add(stack,
                         style,
                         *lhs.template get<uint64_t>(),
                         static_cast<uint64_t>(immediate));
+        if (not res.has_value()) {
+            throw salvage_execution{
+                stack,
+                op.instruction.out,
+                Register::exid_type::of(viua::vm::Exception::Arithmetic_overflow),
+            };
+        }
+        out = static_cast<uint64_t>(res.value());
         return;
     }
 
