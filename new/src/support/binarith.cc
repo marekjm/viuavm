@@ -972,10 +972,33 @@ auto operator*(
 }
 
 auto operator/(
-    unsigned_type const,
-    unsigned_type const) -> std::expected<unsigned_type, viua::vm::Exception>
+    unsigned_type const lhs,
+    unsigned_type const rhs) -> std::expected<unsigned_type, viua::vm::Exception>
 {
-    return std::unexpected(viua::vm::Exception::Arithmetic_overflow);
+    auto const maximum = unsigned_type::max(lhs.size());
+
+    if (lhs == zero_type{}) {
+        return unsigned_type::zero(lhs.size());
+    }
+
+    if (rhs == zero_type{}) {
+        return std::unexpected(viua::vm::Exception::Division_by_zero);
+    }
+
+    auto working_lhs = lhs;
+
+    auto result = arithmetic_type::zero(lhs.size());
+
+    while (not(working_lhs < rhs)) {
+        result      = bits::inc(result);
+        auto const tmp = working_lhs - rhs;
+        if (not tmp.has_value()) {
+            break;
+        }
+        working_lhs = tmp.value();
+    }
+
+    return unsigned_type{ result };
 }
 }  // namespace viua::arithmetic::trapping
 
