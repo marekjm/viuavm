@@ -209,7 +209,7 @@ auto run(
                  */
 
                 auto const& faulting_stack = *proc.stack;
-                proc.activate_stack(proc.spawn_stack());
+                proc.switch_stack_to(proc.spawn_stack());
                 proc.stack->continue_on = faulting_stack.id;
 
                 proc.stack->salvage_from = exid;
@@ -253,7 +253,7 @@ auto run(
         if (proc.stack->continue_on.has_value()) {
             auto const& monitor_stack = *proc.stack;
 
-            proc.activate_stack(
+            proc.switch_stack_to(
                 proc.stacks.at(monitor_stack.continue_on.value()));
 
             if (monitor_stack.exit_value.is_void()) {

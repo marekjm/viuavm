@@ -178,4 +178,19 @@ auto Process::prune_pointers() -> void
     }
     pointers = std::move(tmp);
 }
+
+auto Process::spawn_stack() -> stack_type&
+{
+    auto const new_stack_id = ++stacks_counter;
+    auto const [it, _] = stacks.try_emplace(
+          new_stack_id
+        , *this
+        , new_stack_id);
+    stack = &it->second;
+    return *stack;
+}
+auto Process::switch_stack_to(stack_type& s) -> void
+{
+    stack = &s;
+}
 }  // namespace viua::vm
