@@ -1,5 +1,5 @@
 /*
- *  Copyright (C) 2021-2025 Marek Marecki
+ *  Copyright (C) 2021-2026 Marek Marecki
  *
  *  This file is part of Viua VM.
  *
@@ -288,10 +288,8 @@ auto Node::to_string() const -> std::string
 {
     auto ss = std::ostringstream{};
 
-    ss << leader.text;
-
     if (not attributes.empty()) {
-        ss << " [[";
+        ss << "[[";
         auto sep = std::string{ "" };
         for (auto const& [a, v] : attributes) {
             ss << sep;
@@ -302,8 +300,11 @@ auto Node::to_string() const -> std::string
             }
             sep = ",";
         }
-        ss << "]]";
+        ss << "]] ";
     }
+
+    ss << leader.text;
+
     return ss.str();
 }
 auto Node::has_attr(
