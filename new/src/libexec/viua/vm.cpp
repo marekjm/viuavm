@@ -220,6 +220,16 @@ auto run(
                     monitor_found.value().second,
                     nullptr);
 
+                auto operands = std::vector<viua::vm::Register>{
+                    viua::vm::Register{exid.id},
+                    viua::vm::Register{viua::vm::Register::void_type{}},
+                };
+                std::copy(
+                    e.operands.begin(),
+                    e.operands.end(),
+                    std::back_inserter(operands));
+
+                proc.stack->frames.back().parameters = std::move(operands);
                 proc.stack->frames.back().result_to =
                     viua::arch::Register_access::make_exit_value();
 
