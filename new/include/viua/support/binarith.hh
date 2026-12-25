@@ -1,5 +1,5 @@
 /*
- *  Copyright (C) 2017-2019, 2025 Marek Marecki
+ *  Copyright (C) 2017-2019, 2025-2026 Marek Marecki
  *
  *  This file is part of Viua VM.
  *
@@ -21,12 +21,15 @@
 #define VIUA_SUPPORT_BINARITH_HH
 
 #include <bitset>
+#include <expected>
 #include <optional>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <utility>
 #include <vector>
+
+#include <viua/vm/exceptions.h>
 
 
 namespace viua {
@@ -294,7 +297,7 @@ auto operator-(signed_type const, signed_type const)
 auto operator*(signed_type const, signed_type const)
     -> std::optional<signed_type>;
 auto operator/(signed_type const, signed_type const)
-    -> std::optional<signed_type>;
+    -> std::expected<signed_type, viua::vm::Exception>;
 
 auto operator+(unsigned_type const, unsigned_type const)
     -> std::optional<unsigned_type>;
@@ -303,7 +306,7 @@ auto operator-(unsigned_type const, unsigned_type const)
 auto operator*(unsigned_type const, unsigned_type const)
     -> std::optional<unsigned_type>;
 auto operator/(unsigned_type const, unsigned_type const)
-    -> std::optional<unsigned_type>;
+    -> std::expected<unsigned_type, viua::vm::Exception>;
 }  // namespace trapping
 
 namespace saturating {

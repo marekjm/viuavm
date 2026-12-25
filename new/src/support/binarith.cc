@@ -882,7 +882,7 @@ auto operator*(
 
 auto operator/(
     signed_type const lhs,
-    signed_type const rhs) -> std::optional<signed_type>
+    signed_type const rhs) -> std::expected<signed_type, viua::vm::Exception>
 {
     auto const minimum = signed_type::min(lhs.size());
     auto const maximum = signed_type::max(lhs.size());
@@ -895,14 +895,14 @@ auto operator/(
     auto const minimum_rhs  = rhs == minimum;
 
     if (lhs == zero_type{}) {
-        return std::nullopt;
+        return signed_type::zero(lhs.size());
     }
     if (rhs == zero_type{}) {
-        return signed_type::zero(lhs.size());
+        return std::unexpected(viua::vm::Exception::Division_by_zero);
     }
 
     if (minimum_lhs and (rhs == minus_one)) {
-        return std::nullopt;
+        return std::unexpected(viua::vm::Exception::Arithmetic_overflow);
     }
     if (minimum_lhs and (rhs == one)) {
         return minimum;
@@ -935,7 +935,7 @@ auto operator/(
         result         = bits::inc(result);
         auto const tmp = working_lhs - working_rhs;
         if (not tmp.has_value()) {
-            return std::nullopt;
+            return std::unexpected(viua::vm::Exception::Arithmetic_overflow);
         }
         working_lhs = tmp.value();
     }
@@ -973,9 +973,9 @@ auto operator*(
 
 auto operator/(
     unsigned_type const,
-    unsigned_type const) -> std::optional<unsigned_type>
+    unsigned_type const) -> std::expected<unsigned_type, viua::vm::Exception>
 {
-    return std::nullopt;
+    return std::unexpected(viua::vm::Exception::Arithmetic_overflow);
 }
 }  // namespace viua::arithmetic::trapping
 

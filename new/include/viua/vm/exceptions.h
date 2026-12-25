@@ -30,11 +30,12 @@ enum EXID_FLAGS_HIGH : uint8_t {
 };
 
 inline constexpr auto EXID_ID_NAMESPACE_BIT = uint64_t{0x8000'0000'0000'0000};
-inline constexpr auto EXID_ID_MASK          = uint64_t{0x8000'ffff'ffff'ffff};
+inline constexpr auto EXID_ID_MASK          = uint64_t{0x0000'ffff'ffff'ffff};
 inline constexpr auto EXID_FLAGS_MASK       = uint64_t{0xffff'0000'0000'0000};
 
 enum Exception : exception_half_type {
-    Division_by_zero = 0x0000'0000'00001,
+    Division_by_zero    = 0x0000'0000'0001,
+    Arithmetic_overflow = 0x0000'0000'0002,
 };
 }
 
