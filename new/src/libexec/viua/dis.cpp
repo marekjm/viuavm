@@ -847,6 +847,41 @@ auto demangle_branches(
 
     return physical_to_logical;
 }
+
+auto mark_monitored_frames(
+    Cooked_text& text) -> void
+{
+    auto tmp = Cooked_text{};
+
+    auto const ins_at = [&text](size_t const n) -> viua::arch::instruction_type
+    { return text.at(n).instruction.value_or(0); };
+    auto const m = [ins_at](size_t const n,
+                            viua::arch::ops::OPCODE const op,
+                            viua::arch::opcode_type const flags = 0) -> bool
+    { return match_opcode(ins_at(n), op, flags); };
+
+    auto last_frame_at = size_t{ 0 };
+    auto last_frame_marked_monitored = false;
+    for (auto i = size_t{ 0 }; i < text.size(); ++i) {
+        using enum viua::arch::ops::OPCODE;
+
+        if (m(i, FRAME)) {
+            last_frame_at = i;
+            last_frame_marked_monitored = false;
+        }
+
+        if (m(i, MEXI) and not last_frame_marked_monitored) {
+            auto& fr = tmp.at(last_frame_at);
+            fr = fr.with_text(
+                std::format("[[monitored]] {}", fr.str()));
+            last_frame_marked_monitored = true;
+        }
+
+        tmp.push_back(std::move(text.at(i)));
+    }
+
+    text = std::move(tmp);
+}
 }  // namespace cook
 
 auto main(
@@ -1232,6 +1267,8 @@ auto main(
         if (demangle_mem) {
             cook::demangle_memory(cooked_text);
         }
+
+        cook::mark_monitored_frames(cooked_text);
 
         auto const physical_to_logical = cook::demangle_branches(cooked_text);
 

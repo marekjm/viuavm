@@ -27,7 +27,7 @@
     li $1.l, 0x1u
     lexi $1.l, void, $1.l
 
-    frame $0.a
+    [[monitored]] frame $0.a
     ; watch for division by zero
     atxtp $2.l, @catch_division_by_zero
     mexi $1.l, $2.l, void

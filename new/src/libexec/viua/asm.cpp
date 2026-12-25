@@ -3032,6 +3032,7 @@ auto cook_instructions(
     auto labeller      = viua::view_ptr<ast::Label const>{};
 
     auto active_frame      = std::optional<ast::Node>{};
+    auto active_frame_has_monitors = false;
 
     auto text = Text{};
     {
@@ -3173,6 +3174,27 @@ auto cook_instructions(
                 active_frame = raw_instr;
             }
 
+            if (ldr.text == "mexi") {
+                using viua::libs::errors::compile_time::Cause;
+                using viua::libs::errors::compile_time::Error;
+
+                if (not active_frame) {
+                    throw Error{ ldr,
+                                 Cause::None,
+                                 "monitor registration without an active frame" };
+                }
+                if (not active_frame->has_attr("monitored")) {
+                    throw Error{ ldr,
+                                 Cause::None,
+                                 "monitor registration on non-monitored frame" }
+                        .chain(Error{
+                            active_frame->leader,
+                            Cause::None,
+                            "monitored frames must be explicitly marked as [[monitored]]",
+                        });
+                }
+            }
+
             if ((ldr.text == "return") and active_frame) {
                 using viua::libs::errors::compile_time::Cause;
                 using viua::libs::errors::compile_time::Error;
@@ -3187,6 +3209,26 @@ auto cook_instructions(
             }
 
             if (ldr.text == "call" or ldr.text == "actor") {
+                auto const should_be_monitored =
+                    active_frame->has_attr("monitored");
+                if (should_be_monitored and not active_frame_has_monitors) {
+                    using viua::libs::errors::compile_time::Cause;
+                    using viua::libs::errors::compile_time::Error;
+
+                    auto detail = Error{
+                            active_frame->leader,
+                            Cause::None}
+                            .note("the consumed frame was declared here")
+                            .aside(
+                                "...and marked here",
+                                active_frame->attr("monitored").value());
+
+                    throw Error{ ldr,
+                                 Cause::None,
+                                 "frame consumed here was marked as [[monitored]], but has no monitors" }
+                        .chain(std::move(detail));
+                }
+
                 active_frame.reset();
             }
 

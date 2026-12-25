@@ -30,7 +30,7 @@
     li $1.l, 0x2u
     lexi $1.l, void, $1.l
 
-    frame $0.a
+    [[monitored]] frame $0.a
     ; watch for overflow
     atxtp $2.l, @catch_overflow
     mexi $1.l, $2.l, void
