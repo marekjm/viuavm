@@ -1,10 +1,7 @@
 .section ".text"
 
 
-.symbol catch_division_by_zero
-.label catch_division_by_zero
-    li $1.l, 21
-    return $1.l
+.symbol [[extern]] catch_division_by_zero
 
 
 .symbol test_impl
