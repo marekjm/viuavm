@@ -10,7 +10,7 @@
     ; Add the result of division by zero to the signed 69 loaded earlier.
     add $3.l, $1.l, $2.l
 
-    ebreak  ; Display the environment again to see that register $3.l is not
+    ; ebreak  ; Display the environment again to see that register $3.l is not
             ; void, but a signed 68.
 
     return void
@@ -21,6 +21,7 @@
 .symbol [[monitor]] ohnoes
 .label ohnoes
     li $1.l, -1
+    ebreak
     return $1.l
 
 .symbol [[entry_point]] main

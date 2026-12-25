@@ -302,7 +302,7 @@ struct Register {
         value_type v)
         : value{ v }
     {}
-    Register(Register const&) = delete;
+    explicit Register(Register const&) = default;
     Register(Register&&)      = default;
     auto operator=(
         Register const& v) -> Register&
@@ -712,23 +712,19 @@ struct salvage_execution {
     using exception_id_type = Register::exid_type;
     exception_id_type const exception_id;
 
-    std::optional<std::string> message;
+    using operands_type = std::vector<viua::vm::Register>;
+    operands_type operands;
 
     inline salvage_execution(
         stack_type const& s,
         viua::arch::Register_access const rt,
         exception_id_type const e,
-        std::optional<std::string> m = std::nullopt)
+        operands_type ops)
         : stack{ s }
         , salvage_to{ rt }
         , exception_id{std::move(e)}
-        , message{ std::move(m) }
+        , operands{ std::move(ops) }
     {}
-
-    inline auto what() const -> std::string
-    {
-        return message.value_or("");
-    }
 };
 }  // namespace viua::vm
 
