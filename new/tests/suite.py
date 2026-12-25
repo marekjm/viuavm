@@ -1673,7 +1673,6 @@ def prepare_dependencies(cases_dir):
         )
     )
 
-    failure = False
     for dep_src in sorted(dep_sources):
         base_name = os.path.splitext(dep_src)[0]
         dep_relocatable = f"{base_name}.o"
@@ -1704,6 +1703,11 @@ def prepare_dependencies(cases_dir):
                 + ((" => " + colorise("light_red", symptom)) if symptom else ""),
             )
         )
+
+        if tag == Case_tag.Fail:
+            return False
+
+    return True
 
 
 def report_suite_totals(run_time, cases_run, cases_successful, cases_skipped):
@@ -1815,7 +1819,9 @@ def main(args):
     global SUITE_START_TIMEPOINT
     SUITE_START_TIMEPOINT = datetime.datetime.now()
 
-    prepare_dependencies(CASES_DIR)
+    if not prepare_dependencies(CASES_DIR):
+        print("failed to prepare test dependencies")
+        return 2
 
     # Set a known PID seed. This makes test checks much easier to write, as the
     # PID values can be statically determined. Without setting VIUA_VM_PID_SEED
