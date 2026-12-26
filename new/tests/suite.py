@@ -6,6 +6,7 @@ import glob
 import io
 import math
 import os
+import pathlib
 import re
 import random
 import shutil
@@ -1452,21 +1453,19 @@ def test_case_impl(case_log, case_name, test_program, errors):
     # than split-source tests as the dependencies do not have to be assembled;
     # they are assumbed to be ALWAYS PRESENT (because they are part of the
     # "standard library").
-    if os.path.isfile(test_deps := f"{base_path}.deps"):
-        with open(test_deps, "r") as test_deps_fd:
-            for dep in test_deps_fd:
-                dep = dep.strip()
-                if os.path.isfile(dep_o := f"{dep}.o"):
-                    extra_relocatable_files.append(dep_o)
-                else:
-                    return (
-                        Status.Normal,
-                        False,
-                        f"could not locate dependency: {dep}",
-                        None,
-                        None,
-                        None,
-                    )
+    if (test_deps := pathlib.Path(f"{base_path}.deps")).is_file():
+        for dep_o in load_dependencies_from(test_deps, suffix="o"):
+            if dep_o.is_file():
+                extra_relocatable_files.append(str(dep_o))
+            else:
+                return (
+                    Status.Normal,
+                    False,
+                    f"could not locate dependency: {dep.with_suffix()}",
+                    None,
+                    None,
+                    None,
+                )
 
     # This should fuzz linker bugs related to bad offset calculations and
     # dependent on the order of input files.
@@ -1655,15 +1654,32 @@ def test_case(case_name, test_program, errors):
         return test_case_impl(case_log, case_name, test_program, errors)
 
 
+def load_dependencies_from(path: pathlib.Path, *, suffix: str = None) -> set[str]:
+    deps = set()
+    for dep in path.open("r"):
+        dep = dep.strip()
+
+        # ignore empty lines
+        if not dep:
+            continue
+
+        # ignore comment lines
+        if dep.startswith("#"):
+            continue
+
+        dep = pathlib.Path(dep)
+        if suffix is not None:
+            dep = dep.with_suffix(f".{suffix}")
+
+        deps.add(dep)
+    return deps
+
 def prepare_dependencies(cases_dir):
-    dep_files = glob.glob(f"{cases_dir}/*.deps")
+    dep_files = pathlib.Path(cases_dir).glob("*.deps")
 
     dep_sources = set()
     for each in dep_files:
-        with open(each, "r") as dep_fd:
-            for dep in dep_fd:
-                dep = dep.strip()
-                dep_sources.add(f"{dep}.asm")
+        dep_sources.update(load_dependencies_from(each, suffix="asm"))
 
     print("preparing dependencies for:")
     print(
