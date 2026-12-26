@@ -1690,8 +1690,8 @@ def prepare_dependencies(cases_dir):
     )
 
     for dep_src in sorted(dep_sources):
-        base_name = os.path.splitext(dep_src)[0]
-        dep_relocatable = f"{base_name}.o"
+        base_name = dep_src.name
+        dep_relocatable = dep_src.with_suffix(".o")
 
         asm_args = ASSEMBLER + (
             "--comment=",
@@ -1709,7 +1709,7 @@ def prepare_dependencies(cases_dir):
         tag: Case_tag = None
         if asm_return != 0:
             tag = Case_tag.Fail
-            symptom = " ".join(asm_args)
+            symptom = " ".join(map(str, asm_args))
         else:
             tag = Case_tag.Ok
         print(
