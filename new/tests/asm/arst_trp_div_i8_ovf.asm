@@ -1,10 +1,7 @@
 .section ".text"
 
 
-.symbol catch_overflow
-.label catch_overflow
-    li $1.l, 37
-    return $1.l
+.symbol [[extern]] catch_overflow
 
 
 .symbol test_impl
