@@ -1,5 +1,5 @@
 /*
- *  Copyright (C) 2021-2025 Marek Marecki
+ *  Copyright (C) 2021-2026 Marek Marecki
  *
  *  This file is part of Viua VM.
  *
@@ -19,8 +19,8 @@
 
 #include <endian.h>
 #include <stdint.h>
-#include <string.h>
 
+#include <format>
 #include <string>
 
 #include <viua/arch/arch.h>
@@ -62,7 +62,26 @@ auto U::to_string() const -> std::string
     auto imm_str = as_unsigned
                        ? std::to_string(immediate)
                        : std::to_string(static_cast<int32_t>(immediate));
-    return (viua::arch::ops::to_string(opcode) + " " + out.to_string() + ", "
-            + in.to_string() + ", " + imm_str);
+
+    auto const flags     = (opcode & OPCODE_FLG_MASK);
+    auto const operation = static_cast<OPCODE>(opcode & OPCODE_OPC_MASK);
+    auto const is_arithmetic =
+        (operation == OPCODE::ADD or operation == OPCODE::SUB
+         or operation == OPCODE::MUL or operation == OPCODE::DIV
+         or operation == OPCODE::ADDI or operation == OPCODE::SUBI
+         or operation == OPCODE::MULI or operation == OPCODE::DIVI);
+    auto const style =
+        (flags == OPCODE_FLAGS::ARITHMETIC_STYLE_NATIVE)     ? ".native"
+        : (flags == OPCODE_FLAGS::ARITHMETIC_STYLE_WRAP)     ? ".wrap"
+        : (flags == OPCODE_FLAGS::ARITHMETIC_STYLE_SATURATE) ? ".saturate"
+        : (flags == OPCODE_FLAGS::ARITHMETIC_STYLE_TRAP)     ? ".trap"
+                                                             : "";
+
+    return std::format("{}{} {}, {}, {}",
+                       viua::arch::ops::to_string(opcode & OPCODE_OPC_MASK),
+                       (is_arithmetic ? style : ""),
+                       out.to_string(),
+                       in.to_string(),
+                       imm_str);
 }
 }  // namespace viua::arch::ops
