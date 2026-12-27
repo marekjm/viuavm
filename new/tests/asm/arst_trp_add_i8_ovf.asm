@@ -17,6 +17,10 @@
     li $2.l, 1
     add.trap $3.l, $1.l, $2.l
 
+    li $1.l, -128
+    li $2.l, -1
+    add.trap $4.l, $1.l, $2.l
+
     ebreak
     return
 
