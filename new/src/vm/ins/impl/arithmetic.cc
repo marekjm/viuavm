@@ -123,7 +123,7 @@ auto sub(
     Stack& stack,
     viua::arch::opcode_type const style,
     T const lhs,
-    T const rhs) -> T
+    T const rhs) -> std::optional<T>
 {
     using namespace viua::arithmetic;
 
@@ -161,9 +161,7 @@ auto sub(
                 using namespace viua::arithmetic::trapping;
                 auto const v = arithmetic_lhs - arithmetic_rhs;
                 if (not v.has_value()) {
-                    throw viua::vm::abort_execution{
-                        stack, "signed subtraction overflow"
-                    };
+                    return std::nullopt;
                 }
                 return static_cast<T>(v.value());
             }
@@ -518,11 +516,31 @@ auto styled_sub(
     auto const lhs_u64 = lhs.holds<register_type::uint_type>();
 
     if (auto const v = rhs.cast_to<int64_t>(); lhs_i64 and v) {
-        out = impl::sub(stack, style, *lhs.get<int64_t>(), *v);
+        auto const res = impl::sub(stack, style, *lhs.get<int64_t>(), *v);
+        if (not res.has_value()) {
+            using R = viua::vm::Register;
+            throw salvage_execution{
+                stack,
+                op.instruction.out,
+                Register::exid_type::of(viua::vm::Exception::Arithmetic_overflow),
+                { R{lhs.to()}, R{rhs.to()} },
+            };
+        }
+        out = static_cast<int64_t>(res.value());
         return;
     }
     if (auto const v = rhs.cast_to<uint64_t>(); lhs_u64 and v) {
-        out = impl::sub(stack, style, *lhs.get<uint64_t>(), *v);
+        auto const res = impl::sub(stack, style, *lhs.get<uint64_t>(), *v);
+        if (not res.has_value()) {
+            using R = viua::vm::Register;
+            throw salvage_execution{
+                stack,
+                op.instruction.out,
+                Register::exid_type::of(viua::vm::Exception::Arithmetic_overflow),
+                { R{lhs.to()}, R{rhs.to()} },
+            };
+        }
+        out = static_cast<uint64_t>(res.value());
         return;
     }
 
