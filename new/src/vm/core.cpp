@@ -24,10 +24,6 @@
 #include <viua/vm/core.h>
 #include <viua/vm/io/sched.hh>
 
-namespace viua {
-extern viua::support::fdstream TRACE_STREAM;
-}
-
 namespace viua::vm {
 auto Core::find(
     pid_type const p) -> viua::view_ptr<Process>
