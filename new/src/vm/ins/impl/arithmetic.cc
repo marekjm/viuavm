@@ -72,7 +72,7 @@ auto add(
                 [&stack] -> std::optional<A>
                 {
                     throw viua::vm::abort_execution{
-                        stack, "cannot make arithmetic value with bad style"
+                        stack, "overflow during construction of an operand for a styled arithmetic operation"
                     };
                 })
             .value();
@@ -82,7 +82,7 @@ auto add(
                 [&stack] -> std::optional<A>
                 {
                     throw viua::vm::abort_execution{
-                        stack, "cannot make arithmetic value with bad style"
+                        stack, "overflow during construction of an operand for a styled arithmetic operation"
                     };
                 })
             .value();
@@ -136,7 +136,7 @@ auto sub(
                 [&stack] -> std::optional<A>
                 {
                     throw viua::vm::abort_execution{
-                        stack, "cannot make arithmetic value with bad style"
+                        stack, "overflow during construction of an operand for a styled arithmetic operation"
                     };
                 })
             .value();
@@ -146,7 +146,7 @@ auto sub(
                 [&stack] -> std::optional<A>
                 {
                     throw viua::vm::abort_execution{
-                        stack, "cannot make arithmetic value with bad style"
+                        stack, "overflow during construction of an operand for a styled arithmetic operation"
                     };
                 })
             .value();
@@ -200,7 +200,7 @@ auto mul(
                 [&stack] -> std::optional<A>
                 {
                     throw viua::vm::abort_execution{
-                        stack, "cannot make arithmetic value with bad style"
+                        stack, "overflow during construction of an operand for a styled arithmetic operation"
                     };
                 })
             .value();
@@ -210,7 +210,7 @@ auto mul(
                 [&stack] -> std::optional<A>
                 {
                     throw viua::vm::abort_execution{
-                        stack, "cannot make arithmetic value with bad style"
+                        stack, "overflow during construction of an operand for a styled arithmetic operation"
                     };
                 })
             .value();
@@ -264,7 +264,7 @@ auto div(
                 [&stack] -> std::optional<A>
                 {
                     throw viua::vm::abort_execution{
-                        stack, "cannot make arithmetic value with bad style"
+                        stack, "overflow during construction of an operand for a styled arithmetic operation"
                     };
                 })
             .value();
@@ -274,7 +274,7 @@ auto div(
                 [&stack] -> std::optional<A>
                 {
                     throw viua::vm::abort_execution{
-                        stack, "cannot make arithmetic value with bad style"
+                        stack, "overflow during construction of an operand for a styled arithmetic operation"
                     };
                 })
             .value();
