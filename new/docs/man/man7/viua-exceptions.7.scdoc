@@ -1,0 +1,22 @@
+VIUA-EXCEPTIONS(7) "Viua VM PUT_VIUAVM_VERSION_HERE" "Viua VM Manual"
+
+include(viua.m4)
+
+# NAME
+
+viua-exceptions - exceptional conditions reported by the Viua VM
+
+
+# SYNOPSIS
+
+TODO FIXME write me
+
+
+# SEE ALSO
+
+*viua-isa*(7),
+*viua-ops*(7).
+
+include(common/footer.scdoc)
+
+; vim:ft=scdoc:

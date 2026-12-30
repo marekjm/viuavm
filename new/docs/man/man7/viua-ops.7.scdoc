@@ -282,7 +282,8 @@ Defensive programming is always advised.
 
 If behaviour not covered by either wrapping or saturating style is required, the
 *div.trap* instruction should be used, and the behaviour defined by the supplied
-handler.
+handler (see *EXCEPTION HANDLING* for details of setting a handler for division
+by zero).
 
 ## Floating-point constructors
 
@@ -581,6 +582,142 @@ For *ama* and *amd* instructions all _unit_ values are useful.
 	_unit_.
 
 
+# EXCEPTION HANDLING
+
+Instructions used to monitor and handle various exceptional conditions.
+
+*lexi* $_dst_, $_namespace_|*void*, $_id_++
+*lexi* $_dst_, $_namespace_|*void*, *void*
+	Compose $_namespace_ and $_id_, both unsigned 64-bit integers, into an
+	exception ID.
+
+	Only the lower 48 bits of both $_namespace_ and $_id_ are allowed to be set
+	by user code.
+	The highest 16 bits are reserved for future use.
+
+	Using the *void* namespace constructs an ID of an exception from the virtual
+	machine's namespace.
+	The namespace should uniquely identify an entity that defines its own
+	exceptions (a project, an organisation, a library, etc).
+	A namespace with the value of *0x0* is not illegal, but should only be used
+	as a placeholder.
+
+	Using *void* as the $_id_ operand constructs a wildcard ID, matching any
+	exception from the namespace supplied by the $_namespace_ operand.
+	It is legal to construct a wildcard ID matching the virtual machine's
+	namespace by using *void* for both $_namespace_ and $_id_ operands:
+
+		lexi $_dst_, *void*, *void*
+
+	For the list of exception IDs defined by the virtual machine, see
+	*viua-exceptions*(7).
+
+	The instruction aborts if either $_namespace_ or $_id_ has any of the high
+	16 bits set.
+
+*mexi* $_exid_, $_fn_, $_extra_|*void*
+	Attach a monitor for the exception ID in $_exid_, using the function whose
+	address is given in $_fn_; if not *void*, the $_extra_ register's value is
+	supplied to the function $_fn_ if the function is invoked.
+
+	A monitor may be attached to a call frame *only* if the frame has not been
+	consumed yet ie, after it had been created by the *frame* instruction, but
+	before it has been consumed by either the *call* or the *actor* instruction.
+	The frame must also be marked with the *[[monitored]]* attribute.
+	For example:
+
+		\[\[monitored\]\] frame $0.a++
+		mexi $_exid_, $_fn_, *void*++
+		call void, foo
+
+	A *mexi* instruction used in any other place is illegal and will be rejected
+	by the assembler.
+
+	A monitor attached to a call frame monitors matching exceptions triggered
+	inside that call frame, as well as in any callee of that frame.
+	However, a callee may attach a monitor itself, in effect masking a monitor
+	attached to a frame above it on the stack (ie, by its direct caller, or any
+	of its ancestor callers).
+
+	When an exception is triggered the virtual machine walks the stack from top
+	to bottom, and invokes only the first matching monitor.
+	Due to the presence of wildcard monitors, two monitors attached to a frame
+	may match an exception ID: a wildcard monitor, and a precise monitor; the
+	precise monitor has precedence over the wildcard monitor.
+	If no monitor matching the exception's ID is found, the process is aborted.
+
+	Monitors are invoked inside the same process in which the exception
+	occurred, but on an *alternative* stack, not on the stack on which the
+	instruction that triggered the exception has been executed.
+	The operands of the faulting instruction are supplied to the monitor by the
+	virtual machine automatically, but any information beyond this must be
+	provided by the user via the $_extra_ operand (which may be eg, an address
+	of a memory area containing a structure describing the surrounding
+	environment).
+	Apart from these pieces of data (operands of the faulting instruction
+	provided by the virtual machine, and the $_extra_ provided by the user), the
+	monitors do not have any access to the stack on which the exception occurred.
+
+	A freshly invoked monitor does not have any monitors attached, so if any
+	exception is triggered inside the monitor itself the process will be aborted
+	(since the monitors of the original stack are *not* carried over).
+	To prevent this from happening, user code may, as the first order of
+	business, set up a monitored frame and immediately call it.
+
+	The instruction aborts if $_exid_ is not an exception ID, or if $_fn_ is not
+	a valid function address.
+
+## Exception monitor interface
+
+	Exception monitors are ordinary functions.
+	They are called with a set of parameters, they execute, and they return a
+	value.
+	The only special thing about them is that, once attached to a call frame
+	with the *mexi* instruction, the monitors are automatically called by the
+	virtual machine if their monitored exception is triggered.
+
+	When called, a monitor always receives these parameters:
+
+	- $0.p: the exception ID
+	- $1.p: the value supplied in $_extra_, which may be *void*
+
+	Depending on the particular exception that has been triggered, a monitor may
+	receive additional parameters describing the exception (eg, the operands of
+	the faulting instruction), with the first such additional parameter placed
+	in register $2.p, the second in register $3.p, and so on.
+	Refer to *viua-exceptions*(7) for a precise description of what arguments
+	the virtual machine supplies when invoking the monitor for any particular
+	exception.
+
+	The monitor's job is to analyse and handle the exception, in whatever way is
+	appropriate: either perform the faulting instruction's job, taking into
+	account why it failed; or, to signal to the virtual machine that execution
+	of the process must be aborted.
+
+	The virtual machine places no restrictions on what may be executed by the
+	monitor, but it places a hard requirement on the return value of the
+	monitor:
+
+	- a *void* value means that the virtual machine must abort the process in
+	  which the exception occurred, because the monitor could not handle the
+	  exception
+	- a non-*void* value means that execution may continue normally
+
+	In the non-*void* case, the returned value is used by the virtual machine
+	as if it was produced by the instruction that triggered the exception, and
+	that execution should be resumed *after* that instruction.
+	This means that the return value's type must match the type that would have
+	been produced by a successful execution of the instruction that triggered
+	the exception which caused the monitor to be invoked.
+
+	The instruction that caused the exception to be triggered, and as a result,
+	the monitor to be invoked, is *not* restarted (since the surrounding
+	environment has not changed, and the exception would be triggered again).
+	After the monitor returns, the monitor's return value is used in place of
+	the faulting instruction's return value, and execution *resumes after* that
+	instruction.
+
+
 ; # I/O
 
 ; Input and output, interaction with the outside world.
@@ -655,7 +792,8 @@ For *ama* and *amd* instructions all _unit_ values are useful.
 # SEE ALSO
 
 *viua-asm*(5),
-*viua-isa*(7).
+*viua-isa*(7),
+*viua-exceptions*(7).
 
 Patterson, David A. and Waterman, Andrew. _The RISC-V Reader_. Strawberry Canyon
 LLC, 2017.++
@@ -664,4 +802,3 @@ ISBN 978-09-9924-911-6
 include(common/footer.scdoc)
 
 ; vim:ft=scdoc:
-
