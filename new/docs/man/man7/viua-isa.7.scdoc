@@ -748,7 +748,7 @@ The following table lists the environment registers:
 :] values
 :< meaning
 |  *earw*
-:  1-64
+:  1-64u
 :  bit width of styled arithmetic operations
 
 
