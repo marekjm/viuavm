@@ -570,13 +570,13 @@ useful, since Viua registers can only hold 128 bits.
 
 ## Allocation
 
-For *aa* and *ad* instructions all _unit_ values are useful.
+For *ama* and *amd* instructions all _unit_ values are useful.
 
-*aa* _unit_, $_ptr_, $_count_
+*ama* _unit_, $_ptr_, $_count_
 	Allocate an amount of automatic (stack) memory equal to $_count_ times
 	_unit_.
 
-*ad* _unit_, $_ptr_, $_count_ (!!! *NOT IMPLEMENTED* !!!)
+*amd* _unit_, $_ptr_, $_count_ (!!! *NOT IMPLEMENTED* !!!)
 	Allocate an amount of dynamic (heap) memory equal to $_count_ times
 	_unit_.
 
