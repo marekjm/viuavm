@@ -111,7 +111,7 @@ def load_ops(source_file : pathlib.Path):
                     map(str.strip, explicit_tags.split(","))))
                 for tag in explicit_tags:
                     match tag:
-                        case "unsigned" | "flow":
+                        case "unsigned" | "flow" | "noreturn":
                             pass
                         case _:
                             sys.stderr.write(
@@ -187,7 +187,8 @@ def make_instruction_impl_declarations(ops) -> str:
 
             is_flow = "flow" in op_explicit.get("tags", set())
             work_or_flow = "Flow" if is_flow else "Work"
-            buf.write(f"{work_or_flow}_instruction({op_name.upper()});\n")
+            noreturn = "[[noreturn]] " if ("noreturn" in op_explicit.get("tags", set())) else ""
+            buf.write(f"{noreturn}{work_or_flow}_instruction({op_name.upper()});\n")
         buf.write("\n")
 
     buf.seek(0)

@@ -653,6 +653,15 @@ struct MEXI : Instruction {
         : instruction{ i }
     {}
 };
+
+struct FAULT : Instruction {
+    viua::arch::ops::T instruction;
+
+    FAULT(
+        viua::arch::ops::T i)
+        : instruction{ i }
+    {}
+};
 }  // namespace viua::arch::ins
 
 #endif

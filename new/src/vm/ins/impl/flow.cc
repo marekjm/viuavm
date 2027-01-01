@@ -288,4 +288,21 @@ auto execute(
         stack.monitors[exid_value] = m_entry;
     }
 }
+
+[[noreturn]] auto execute(
+    FAULT const op,
+    Stack& stack,
+    ip_type const) -> void
+{
+    auto const exid = immutable_proxy(stack, op.instruction.lhs);
+    auto const extra = immutable_proxy(stack, op.instruction.rhs);
+
+    using R = viua::vm::Register;
+    throw salvage_execution{
+        stack,
+        op.instruction.out,
+        exid.get<Register::exid_type>().value(),
+        { R{extra.to()}, },
+    };
+}
 }  // namespace viua::vm::ins

@@ -122,3 +122,7 @@ instruction lexi t
 #   mexi $ex-id, $handler-address, void
 #   mexi $ex-id, void, void     ; masks a handler set in an outer frame
 instruction mexi t
+
+# Trigger a fault
+#   fault $value, $ex-id, $extra|void
+instruction fault t = noreturn
