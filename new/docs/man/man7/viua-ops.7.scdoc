@@ -675,6 +675,12 @@ machinery, but does not explain everything in detail.
 	Consult *EXCEPTION MONITOR INTERFACE* chapter of *viua-exceptions*(7) to
 	learn more about what is expected of exception monitors.
 
+*fault* $out|*void*, $_exid_, $extra|*void*
+	Trigger a fault with the exception ID specified in $_exid_.
+
+	The instruction aborts if $_exid_ does not contain an exception ID.
+
+
 
 ; # I/O
 
