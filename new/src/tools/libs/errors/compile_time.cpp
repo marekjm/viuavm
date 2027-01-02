@@ -69,6 +69,14 @@ auto to_string(
             return "invalid arithmetic style";
         case Cause::Call_without_a_frame:
             return "call without a frame";
+        case Cause::Monitor_attach_without_a_frame:
+            return "monitor registration without an active frame";
+        case Cause::Monitor_attach_to_nonmonitored_frame:
+            return "monitor registration on non-monitored frame";
+        case Cause::Frame_orphaned_by_return:
+            return "frame would be left unused by return";
+        case Cause::Frame_monitored_with_no_monitors:
+            return "frame monitored with no monitors";
     }
     return "illegal error";
 }

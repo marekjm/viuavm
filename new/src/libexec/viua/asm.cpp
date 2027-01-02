@@ -3161,12 +3161,12 @@ auto cook_instructions(
                 using viua::libs::errors::compile_time::Cause;
                 using viua::libs::errors::compile_time::Error;
 
-                if (active_frame) {
+                if (active_frame.has_value()) {
                     throw Error{ ldr,
                                  Cause::None,
                                  "frame would overwrite an unused one" }
                         .chain(Error{
-                            active_frame->leader,
+                            active_frame.value().leader,
                             Cause::None,
                             "previous frame declared here and unused" });
                 }
@@ -3178,17 +3178,17 @@ auto cook_instructions(
                 using viua::libs::errors::compile_time::Cause;
                 using viua::libs::errors::compile_time::Error;
 
-                if (not active_frame) {
+                if (not active_frame.has_value()) {
                     throw Error{ ldr,
-                                 Cause::None,
-                                 "monitor registration without an active frame" };
+                                 Cause::Monitor_attach_without_a_frame };
                 }
-                if (not active_frame->has_attr("monitored")) {
+                auto const& af = active_frame.value();
+
+                if (not af.has_attr("monitored")) {
                     throw Error{ ldr,
-                                 Cause::None,
-                                 "monitor registration on non-monitored frame" }
+                                 Cause::Monitor_attach_to_nonmonitored_frame }
                         .chain(Error{
-                            active_frame->leader,
+                            af.leader,
                             Cause::None,
                             "monitored frames must be explicitly marked as [[monitored]]",
                         });
@@ -3202,10 +3202,9 @@ auto cook_instructions(
                 using viua::libs::errors::compile_time::Error;
 
                 throw Error{ ldr,
-                             Cause::None,
-                             "a frame would be left unused by return" }
+                             Cause::Frame_orphaned_by_return }
                     .chain(Error{
-                        active_frame->leader,
+                        active_frame.value().leader,
                         Cause::None,
                         "frame declared here and unused" });
             }
@@ -3235,7 +3234,7 @@ auto cook_instructions(
                                     active_frame.value().attr("monitored").value());
 
                         throw Error{ ldr,
-                                     Cause::None,
+                                     Cause::Frame_monitored_with_no_monitors,
                                      "frame consumed here was marked as [[monitored]], but has no monitors" }
                             .chain(std::move(detail));
                     }

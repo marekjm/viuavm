@@ -81,6 +81,10 @@ enum class Cause
     Invalid_arithmetic_style,
 
     Call_without_a_frame,
+    Monitor_attach_without_a_frame,
+    Monitor_attach_to_nonmonitored_frame,
+    Frame_orphaned_by_return,
+    Frame_monitored_with_no_monitors,
 };
 auto to_string(Cause const) -> std::string_view;
 
