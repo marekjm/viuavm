@@ -941,7 +941,7 @@ auto operand_or_throw(
         using viua::libs::errors::compile_time::Error;
         throw Error{ insn.opcode,
                      Cause::Too_few_operands,
-                     ("operand " + std::to_string(index) + " not found") };
+                     std::format("operand {} not found", index) };
     }
 }
 auto emit_instruction(
