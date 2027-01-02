@@ -3211,24 +3211,34 @@ auto cook_instructions(
             }
 
             if (ldr.text == "call" or ldr.text == "actor") {
-                auto const should_be_monitored =
-                    active_frame->has_attr("monitored");
-                if (should_be_monitored and not active_frame_has_monitors) {
+                if (not active_frame.has_value()) {
                     using viua::libs::errors::compile_time::Cause;
                     using viua::libs::errors::compile_time::Error;
 
-                    auto detail = Error{
-                            active_frame->leader,
-                            Cause::None}
-                            .note("the consumed frame was declared here")
-                            .aside(
-                                "...and marked here",
-                                active_frame->attr("monitored").value());
+                    throw Error{ ldr, Cause::Call_without_a_frame };
+                }
 
-                    throw Error{ ldr,
-                                 Cause::None,
-                                 "frame consumed here was marked as [[monitored]], but has no monitors" }
-                        .chain(std::move(detail));
+                {
+                    auto const& af = active_frame.value();
+                    auto const should_be_monitored =
+                        af.has_attr("monitored");
+                    if (should_be_monitored and not active_frame_has_monitors) {
+                        using viua::libs::errors::compile_time::Cause;
+                        using viua::libs::errors::compile_time::Error;
+
+                        auto detail = Error{
+                                af.leader,
+                                Cause::None}
+                                .note("the consumed frame was declared here")
+                                .aside(
+                                    "...and marked here",
+                                    active_frame.value().attr("monitored").value());
+
+                        throw Error{ ldr,
+                                     Cause::None,
+                                     "frame consumed here was marked as [[monitored]], but has no monitors" }
+                            .chain(std::move(detail));
+                    }
                 }
 
                 active_frame.reset();

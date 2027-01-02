@@ -67,6 +67,8 @@ auto to_string(
             return "invalid cast";
         case Cause::Invalid_arithmetic_style:
             return "invalid arithmetic style";
+        case Cause::Call_without_a_frame:
+            return "call without a frame";
     }
     return "illegal error";
 }
