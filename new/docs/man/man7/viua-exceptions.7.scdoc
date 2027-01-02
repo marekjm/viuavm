@@ -12,6 +12,62 @@ viua-exceptions - exceptional conditions reported by the Viua VM
 TODO FIXME write me
 
 
+# EXCEPTIONS DEFINED BY THE ISA
+
+TODO FIXME write me
+
+
+# EXCEPTION MONITOR INTERFACE
+
+Exception monitors are ordinary functions.
+They are called with a set of parameters, they execute, and they return a
+value.
+The only special thing about them is that, once attached to a call frame
+with the *mexi* instruction, the monitors are automatically called by the
+virtual machine if their monitored exception is triggered.
+
+When called, a monitor always receives these parameters:
+
+- $0.p: the exception ID
+- $1.p: the value supplied in $_extra_, which may be *void*
+
+Depending on the particular exception that has been triggered, a monitor may
+receive additional parameters describing the exception (eg, the operands of
+the faulting instruction), with the first such additional parameter placed
+in register $2.p, the second in register $3.p, and so on.
+Refer to *viua-exceptions*(7) for a precise description of what arguments
+the virtual machine supplies when invoking the monitor for any particular
+exception.
+
+The monitor's job is to analyse and handle the exception, in whatever way is
+appropriate: either perform the faulting instruction's job, taking into
+account why it failed; or, to signal to the virtual machine that execution
+of the process must be aborted.
+
+The virtual machine places no restrictions on what may be executed by the
+monitor, but it places a hard requirement on the return value of the
+monitor:
+
+- a *void* value means that the virtual machine must abort the process in
+  which the exception occurred, because the monitor could not handle the
+  exception
+- a non-*void* value means that execution may continue normally
+
+In the non-*void* case, the returned value is used by the virtual machine
+as if it was produced by the instruction that triggered the exception, and
+that execution should be resumed *after* that instruction.
+This means that the return value's type must match the type that would have
+been produced by a successful execution of the instruction that triggered
+the exception which caused the monitor to be invoked.
+
+The instruction that caused the exception to be triggered, and as a result,
+the monitor to be invoked, is *not* restarted (since the surrounding
+environment has not changed, and the exception would be triggered again).
+After the monitor returns, the monitor's return value is used in place of
+the faulting instruction's return value, and execution *resumes after* that
+instruction.
+
+
 # SEE ALSO
 
 *viua-isa*(7),
