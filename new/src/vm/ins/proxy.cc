@@ -141,6 +141,14 @@ auto immutable_proxy(
                 std::format("access to nonexistent register ${}.{}", i, rs)
             };
         }
+
+        if (v.at(i).is_void()) {
+            throw abort_execution{
+                stack,
+                std::format("read of void through ordinary register ${}.{}", i, rs)
+            };
+        }
+
         return v.at(i);
     };
 
@@ -150,7 +158,7 @@ auto immutable_proxy(
             return immutable_proxy(
                 stack, static_cast<viua::arch::SPECIAL_REGISTER>(a.index));
         case LOCAL:
-            return frame.registers.at(a.index);
+            return at_or_exception("l", frame.registers);
         case PARAMETER:
             return at_or_exception("p", frame.parameters);
         case ARGUMENT:
